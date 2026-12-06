@@ -346,8 +346,4 @@ def register(game):
     stop_button.set_sensitive(False)
     tab.add_label("Click the game view for keyboard control. Arrow keys move, Ctrl fires, Space opens doors, Esc opens the menu.")
 
-    class SessionCleanup:
-        def cleanup(self):
-            stop()
-
-    game.register_api("fleshdoom_session", SessionCleanup(), version="0.1.0")
+    game.on_unload(stop)

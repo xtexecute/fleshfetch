@@ -1,5 +1,5 @@
 """Release identifiers shared by the app and package builders."""
 
-VERSION = "1.5.0-rc1"
+VERSION = "1.5.0-rc2"
 WINDOWS_VERSION = VERSION.split("-", 1)[0] + ".0"
 DEBIAN_VERSION = VERSION.replace("-rc", "~rc") + "-1"

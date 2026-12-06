@@ -1,6 +1,6 @@
 # Mod API
 
-Current Qt API for 1.5.0-rc1. The versioned 1.3 and 1.4 PDFs
+Current Qt API for 1.5.0-rc2. The versioned 1.3 and 1.4 PDFs
 describe older builds; use this page for the calls below.
 
 ## Disable vanilla components
@@ -51,9 +51,10 @@ collects already-earned pending drops once; later grants of built-in crates rais
 `RuntimeError`. The Crates and Rebirth tabs remain when registered mod content
 uses them. All component switches are runtime configuration, not save edits.
 
-The older `disable_vanilla("souls")` call still works. The helpers
-`disable_vanilla_upgrades()` and `disable_vanilla_achievements()` remain as
-compatibility wrappers; new code should use the boolean options.
+On Qt, use keyword arguments. Replace `disable_vanilla("souls")` with
+`disable_vanilla(primary_currency="souls")`. Replace
+`disable_vanilla_upgrades()` and `disable_vanilla_achievements()` with the
+corresponding boolean options. The old forms still work with `--gtk`.
 
 ## Registries and assets
 
@@ -81,8 +82,8 @@ When several mods set the same currency, the most recent call wins.
 replacing its balance. `register_upgrade()` and `register_achievement()` update
 the live Qt interface, including when called after startup.
 New upgrades use `category` and a `currency_effects` list with `currency`, `cpc`,
-`cps`, and optional `on_buy` fields. Legacy `type`, `fpc`, and `fps` fields are
-translated, including when overriding a built-in upgrade.
+`cps`, and optional `on_buy` fields. The Qt frontend rejects the old `type`,
+`fpc`, and `fps` fields; the GTK4 frontend still accepts them.
 
 ```python
 game.set_flesh_image("assets/body.png")
@@ -217,6 +218,39 @@ values must be within bounds; choices and boolean values are validated too.
 Defaults do not trigger callbacks. Set up initial behavior from the stored
 value in `register()`.
 
+## Run goals
+
+```python
+def register(game):
+    game.register_run_goal(
+        "production_500", name="Reach 500 flesh per second", target=500,
+        description="Reward: one Rare equipment crate.",
+        progress=lambda event: game.compute_cps("flesh"),
+        reward=lambda event: game.grant_crate("equipment", "Rare"),
+    )
+```
+
+The Goals tab appears while at least one goal is registered. A goal can be
+claimed once per rebirth in each save; reloading the mod does not reset the
+claim. The callbacks receive `game`, `save_id`, `run`, `goal_id`, and `target`;
+the reward callback also gets the current `progress`. Keep the progress callback
+fast and read-only. It runs when the game refreshes the UI and again on claim.
+Use save data to track stricter rules, such as whether a passive upgrade was
+bought in the current run. Reward callbacks are not retried after an exception.
+
+## Unload and events
+
+`game.on_unload(callback)` runs once before reload or exit, or if registration
+fails after the hook was added. The callback receives `game`, `mod_id`, and
+`reason` (`reload`, `exit`, or `load_failed`). Disabling a mod reloads the
+loaded set, so its hook receives `reload`. Stop any resources the mod manages
+itself here.
+
+Use `on_flesh_clicked()`, `on_upgrade_bought()`, `on_save()`, or `on_load()`,
+or subscribe with the canonical event names `flesh_clicked`, `upgrade_bought`,
+`save`, and `load`. Qt no longer accepts older names such as `click` or
+`bought`. The GTK4 widget adapter and the `--gtk` frontend are kept.
+
 ## Tabs and buttons
 
 ```python
@@ -230,7 +264,7 @@ support `hide()`, `show()`, and `remove()`; buttons also support `set_label()`,
 `set_sensitive()`, and `set_tooltip_text()`. Removed mod-owned controls are
 cleaned up on reload.
 
-Built-in tab IDs are `upgrades`, `achievements`, `crates`, `rebirth`, `saves`,
+Built-in tab IDs are `upgrades`, `achievements`, `crates`, `rebirth`, `goals`, `saves`,
 `stats`, `settings`, `console`, and `leaderboard`. Add controls to an existing
 tab with `game.add_tab_button("settings", "Reset", callback)`. `add_tab()`
 requires a new ID; it cannot replace a built-in tab.
@@ -280,6 +314,6 @@ the same size to avoid visual jumps. For unequal edges, use
 Separate images also work: omit `sheet` and use image paths for the states.
 Missing states fall back to `normal`; invalid images use the standard button
 frame. Text is drawn over the sprite. Callbacks receive the button handle.
-Change the skin later with `button.set_sprites({...})`. The older
-`game.add_button("garden", "Plant", plant)` and `button.set_sprite(...)`
-calls remain supported. Named button IDs must be unique within a mod.
+Change the skin later with `button.set_sprites({...})`. Use
+`game.add_tab_button("garden", "Plant", plant)` for a simple button.
+Named button IDs must be unique within a mod.

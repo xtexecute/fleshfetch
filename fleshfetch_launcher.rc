@@ -13,9 +13,9 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "xtexecute"
       VALUE "FileDescription", "fleshfetch"
-      VALUE "FileVersion", "1.5.0-rc1"
+      VALUE "FileVersion", "1.5.0-rc2"
       VALUE "ProductName", "fleshfetch"
-      VALUE "ProductVersion", "1.5.0-rc1"
+      VALUE "ProductVersion", "1.5.0-rc2"
     END
   END
   BLOCK "VarFileInfo"

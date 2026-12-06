@@ -20,27 +20,35 @@ Window {
     readonly property var tabs: {
         let result = [{id: "upgrades", label: "Upgrades"}, {id: "saves", label: "Saves"},
             {id: "stats", label: "Statistics"}, {id: "achievements", label: "Achievements"},
-            {id: "crates", label: "Crates"}, {id: "rebirth", label: "Rebirth"},
+            {id: "crates", label: "Crates"}, {id: "rebirth", label: "Rebirth"}, {id: "goals", label: "Goals"},
             {id: "settings", label: "Settings"}, {id: "console", label: "Console"},
             {id: "leaderboard", label: "Leaderboard"}].filter(function(t) {
-                return (game.catalog.builtinTabs || {})[t.id] !== false
+                const builtins = game.catalog.builtinTabs || {}
+                return t.id === "goals" ? builtins.goals === true : builtins[t.id] !== false
             })
         for (const t of game.catalog.tabs || []) {
             if (t.visible !== false && !result.some(function(r) { return r.id === t.id })) result.push(t)
         }
         return result
     }
+    function ensureSelectedTabVisible() {
+        Qt.callLater(function() {
+            for (let i = 0; i < tabButtons.count; ++i) {
+                const button = tabButtons.itemAt(i)
+                if (button && button.modelData.id === mainWindow.selectedTab)
+                    tabsBar.ensureVisible(button.x, button.width)
+            }
+        })
+    }
+    Component.onCompleted: game.setSelectedTab(mainWindow.selectedTab)
     onTabsChanged: {
         StableList.sync(tabEntries, tabs.map(function(t) { return {id: t.id, label: t.label} }))
         if (!tabs.some(function(t) { return t.id === mainWindow.selectedTab })) selectedTab = tabs.length ? tabs[0].id : "saves"
     }
-    onSelectedTabChanged: Qt.callLater(function() {
-        for (let i = 0; i < tabButtons.count; ++i) {
-            const button = tabButtons.itemAt(i)
-            if (button && button.modelData.id === mainWindow.selectedTab)
-                tabsBar.ensureVisible(button.x, button.width)
-        }
-    })
+    onSelectedTabChanged: {
+        game.setSelectedTab(mainWindow.selectedTab)
+        mainWindow.ensureSelectedTabVisible()
+    }
     onClosing: function(close) {
         const result = game.shutdown()
         if (result === false) close.accepted = false
@@ -149,7 +157,10 @@ Window {
                             else if (left + itemWidth > contentX + width) contentX = left + itemWidth - width
                             contentX = Math.max(0, Math.min(contentX, Math.max(0, contentWidth - width)))
                         }
-                        onWidthChanged: contentX = Math.max(0, Math.min(contentX, Math.max(0, contentWidth - width)))
+                        onWidthChanged: {
+                            contentX = Math.max(0, Math.min(contentX, Math.max(0, contentWidth - width)))
+                            mainWindow.ensureSelectedTabVisible()
+                        }
                         WheelHandler {
                             onWheel: function(event) {
                                 const delta = event.pixelDelta.x || event.pixelDelta.y
@@ -169,6 +180,7 @@ Window {
                                 delegate: PixelButton {
                                     required property var model
                                     readonly property var modelData: model
+                                    readonly property string badgeKind: (game.live.tabBadges || {})[modelData.id] || ""
                                     objectName: "tab:" + modelData.id
                                     theme: tabTheme
                                     Theme {
@@ -178,6 +190,10 @@ Window {
                                     }
                                     tabStyle: true
                                     text: modelData.label
+                                    badgeText: badgeKind === "error" ? "\u00d7" : badgeKind === "new" ? "!" : ""
+                                    badgeColor: badgeKind === "error"
+                                        ? (tabTheme.dark ? "#ff5c66" : "#d12438")
+                                        : (tabTheme.dark ? "#ffd84d" : "#c78600")
                                     selected: mainWindow.selectedTab === modelData.id
                                     Accessible.role: Accessible.PageTab
                                     Accessible.name: text
@@ -228,6 +244,7 @@ Window {
                             case "leaderboard": return leaderboardComponent
                             case "crates": return cratesComponent
                             case "rebirth": return rebirthComponent
+                            case "goals": return goalsComponent
                             default: return modComponent
                             }
                         }
@@ -417,5 +434,6 @@ Window {
     Component { id: leaderboardComponent; LeaderboardPage { theme: appTheme } }
     Component { id: cratesComponent; CratesPage { theme: appTheme } }
     Component { id: rebirthComponent; RebirthPage { theme: appTheme } }
+    Component { id: goalsComponent; GoalsPage { theme: appTheme } }
     Component { id: modComponent; ModPage { theme: appTheme; tabId: mainWindow.selectedTab } }
 }

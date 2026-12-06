@@ -114,7 +114,10 @@ class SettingsUiMixin:
             dependency_blocked = bool(mod_info.get("dependency_blocked"))
             warning_dismissed = bool(mod_info.get("security_dismissed"))
             deprecation_warnings = list(mod_info.get("deprecation_warnings") or [])
-            if dependency_blocked:
+            load_error = mod_info.get("load_error")
+            if load_error and mod_info.get("enabled"):
+                status = "Load failed"
+            elif dependency_blocked:
                 status = "Missing dependencies"
             elif security_level == 0:
                 status = "Enabled" if mod_info.get("enabled") else "Disabled"
@@ -187,6 +190,9 @@ class SettingsUiMixin:
                 meta_lines.append(("APIs", ", ".join(api_names)))
             if dependency_blocked:
                 meta_lines.append(("Missing dependencies", ", ".join(mod_info.get("dependency_missing", []))))
+            if load_error:
+                location = load_error["file"] + (f":{load_error['line']}" if load_error["line"] else "")
+                meta_lines.append(("Load error", f"{location}: {load_error['type']}: {load_error['message']}"))
             if security_level > 0:
                 security_text = f"Level {security_level}: {security_label}"
                 if warning_dismissed:
@@ -243,11 +249,12 @@ class SettingsUiMixin:
                 title_label = Gtk.Label(label="Title")
                 title_switch = Gtk.Switch()
                 title_switch.set_valign(Gtk.Align.CENTER)
-                title_switch.set_sensitive(bool(mod_info.get("enabled")) and not blocked and not dependency_blocked)
+                title_switch.set_sensitive(bool(mod_info.get("enabled")) and not blocked and not dependency_blocked and not load_error)
                 title_switch.set_active(
                     bool(mod_info.get("enabled"))
                     and not blocked
                     and not dependency_blocked
+                    and not load_error
                     and self.settings.get("game_title_mod_key") == mod_info["title_key"]
                 )
                 title_switch.set_tooltip_text(f'Use "{mod_info["game_title"]}" as the game title')
@@ -300,6 +307,7 @@ class SettingsUiMixin:
                 not mod_info.get("enabled")
                 or mod_info.get("security_blocked")
                 or mod_info.get("dependency_blocked")
+                or mod_info.get("load_error")
                 or not mod_info.get("game_title")
             ):
                 return

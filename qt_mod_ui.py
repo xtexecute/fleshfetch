@@ -591,12 +591,8 @@ class QtModUiMixin:
 
     def add_button(self, button_id, label=None, callback=None, *, tab=None, text=None,
                    sprites=None, on_click=None):
-        # Keep the original (tab_id, label, callback) calling convention.
         if tab is None:
-            warn = getattr(self, "_add_mod_deprecation_warning", None)
-            if warn:
-                warn("add_button(tab_id, label, callback) is deprecated. Use add_tab_button() instead.")
-            return self.add_tab_button(button_id, label, callback)
+            raise TypeError("Use add_tab_button(tab_id, label, callback) or add_button(id, tab=..., on_click=...)")
         owner = self._current_mod_namespace()
         handle_id = f"{owner}:{button_id}"
         if handle_id in self._qt_buttons:

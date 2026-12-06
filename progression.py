@@ -199,7 +199,7 @@ def new_progression():
         "crates": {kind: {tier: 0 for tier in CRATE_TIERS} for kind in ("equipment", "cosmetic")},
         "gear": {}, "equipped": [], "cosmetics": [], "selected_cosmetic": "",
         "potions": {}, "active_boosts": [], "run_upgrades": {},
-        "rebirth_upgrades": {}, "bonus_upgrades": {}, "pending_choices": [],
+        "rebirth_upgrades": {}, "bonus_upgrades": {}, "pending_choices": [], "mod_goal_claims": {},
         "pity": {"Legendary": 0, "Mythical": 0},
     }
 

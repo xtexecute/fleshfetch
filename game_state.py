@@ -59,7 +59,7 @@ class GameStateMixin:
             self.rebuild_rate_cache()
 
     def _get_effects(self, uid: str) -> list:
-        """Return currency_effects list; falls back to legacy fps/fpc keys."""
+        """Return currency effects, with legacy fields accepted only by GTK."""
         u = self.upgrades[uid]
         if "currency_effects" in u:
             from vanilla_shop import is_shop_equipment, production_multiplier
@@ -69,6 +69,8 @@ class GameStateMixin:
                              cps=effect.get("cps", 0.0) * multiplier)
                         for effect in u["currency_effects"]]
             return u["currency_effects"]
+        if not getattr(self, "_legacy_mod_api", False):
+            return []
         effects = []
         fpc = u.get("fpc", 0.0)
         fps = u.get("fps", 0.0)

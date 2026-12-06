@@ -20,7 +20,7 @@ def main():
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(set(paths)):
             if ("__pycache__" in path.parts or path.suffix == ".pyc" or "_OLD" in path.name
-                    or path.name in {"update_reference_14.py"}):
+                    or path.name == "update_reference_14.py"):
                 continue
             archive.write(path, Path("fleshfetch") / path.relative_to(ROOT))
     print(output)

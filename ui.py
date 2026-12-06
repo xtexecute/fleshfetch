@@ -52,6 +52,20 @@ class FleshClicker(
     SaveUiMixin, SettingsUiMixin, ConsoleMixin, StatsUiMixin,
     LeaderboardMixin, Gtk.Window,
 ):
+    _legacy_mod_api = True
+
+    def on_bought(self, callback):
+        return self.on_upgrade_bought(callback)
+
+    def on_upgrade_buy(self, callback):
+        return self.on_upgrade_bought(callback)
+
+    def disable_vanilla_achievements(self):
+        return self.disable_vanilla(achievements=True)
+
+    def disable_vanilla_upgrades(self):
+        return self.disable_vanilla(upgrades=True)
+
     def __init__(self, app: Gtk.Application):
         super().__init__(title=DEFAULT_GAME_TITLE)
         self.set_default_size(900, 600)

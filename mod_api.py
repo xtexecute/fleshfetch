@@ -105,6 +105,18 @@ def version_meets_requirement(version: str, required: str) -> bool:
 
 
 class ModApiMixin:
+    _legacy_mod_api = False
+
+    def on_unload(self, callback):
+        """Register cleanup for a reload, failed registration, or game exit."""
+        if not callable(callback):
+            raise TypeError("on_unload() requires a callable callback")
+        if getattr(self, "_running_unload_hooks", False):
+            raise RuntimeError("Cannot register unload hooks during unload")
+        owner = self._current_mod_namespace()
+        hooks = self.__dict__.setdefault("_mod_unload_hooks", [])
+        hooks.append((owner, callback))
+
     def set_base_cpc(self, amount, currency=None):
         """Set click income before upgrade and multiplier bonuses; zero is valid."""
         currency = self.primary_currency if currency is None else currency
@@ -144,7 +156,10 @@ class ModApiMixin:
 
     def _normalize_event_name(self, event_name: str) -> str:
         name = str(event_name or "").strip().lower().replace("-", "_").replace(" ", "_")
-        return EVENT_ALIASES.get(name, name)
+        canonical = EVENT_ALIASES.get(name, name)
+        if canonical != name and not self._legacy_mod_api:
+            raise ValueError(f"Use the '{canonical}' event instead of '{name}'")
+        return canonical
 
     def register_setting(self, key, *, name, default, kind="bool", minimum=0, maximum=100,
                          step=1, choices=None, on_change=None):
@@ -270,12 +285,6 @@ class ModApiMixin:
         return self.on_event("flesh_clicked", callback)
 
     def on_upgrade_bought(self, callback):
-        return self.on_event("upgrade_bought", callback)
-
-    def on_bought(self, callback):
-        return self.on_event("upgrade_bought", callback)
-
-    def on_upgrade_buy(self, callback):
         return self.on_event("upgrade_bought", callback)
 
     def on_save(self, callback):
@@ -501,6 +510,8 @@ class ModApiMixin:
         """Add or update an upgrade in the registry."""
         if isinstance(data, dict):
             data = dict(data)
+            if not self._legacy_mod_api and {"fpc", "fps", "type"} & data.keys():
+                raise ValueError(f"Upgrade '{uid}' must use category and currency_effects (cpc/cps)")
             legacy_fields = [field for field in ("fpc", "fps") if field in data]
             if legacy_fields and "currency_effects" not in data:
                 fields = ", ".join(legacy_fields)
@@ -692,17 +703,7 @@ class ModApiMixin:
         self._add_mod_deprecation_warning("add_button() is deprecated. Use add_tab_button() instead.")
         self.add_tab_button(tab_id, label, callback)
 
-    def disable_vanilla_achievements(self):
-        """Compatibility wrapper for disable_vanilla(achievements=True)."""
-        self._add_mod_deprecation_warning("Use disable_vanilla(achievements=True) instead.")
-        return self.disable_vanilla(achievements=True)
-
-    def disable_vanilla_upgrades(self):
-        """Compatibility wrapper for disable_vanilla(upgrades=True)."""
-        self._add_mod_deprecation_warning("Use disable_vanilla(upgrades=True) instead.")
-        return self.disable_vanilla(upgrades=True)
-
-    def disable_vanilla(self, primary_currency=None, *, upgrades=None, achievements=None,
+    def disable_vanilla(self, *legacy_args, primary_currency=None, upgrades=None, achievements=None,
                         currencies=None, crates=None, rebirth=None, streak=None,
                         equipment=None, cosmetics=None, clicker=None):
         """Disable any combination of built-in systems until mods reload.
@@ -710,10 +711,14 @@ class ModApiMixin:
         Example: disable_vanilla(upgrades=True, crates=True, rebirth=True).
         Omitted or False options leave that system unchanged. With no options,
         disable upgrades, achievements and progression, keeping the shared
-        clicker. The legacy disable_vanilla("souls") form additionally hides
-        vanilla currencies and switches the primary currency to souls, which
+        clicker. Passing a primary_currency by keyword additionally hides
+        vanilla currencies by default and switches the primary currency, which
         may be registered before or after the call. Saved progress is retained.
         """
+        if legacy_args:
+            if not self._legacy_mod_api or len(legacy_args) != 1 or primary_currency is not None:
+                raise TypeError("Use disable_vanilla(primary_currency=...)")
+            primary_currency = legacy_args[0]
         options = dict(upgrades=upgrades, achievements=achievements, currencies=currencies,
                        crates=crates, rebirth=rebirth, streak=streak, equipment=equipment,
                        cosmetics=cosmetics, clicker=clicker)

@@ -451,6 +451,7 @@ class SaveManagerMixin:
         return True
 
     def on_close_request(self, *args):
+        self._run_mod_unload_hooks("exit")
         self.flush_dirty_save(auto_backup=True)
         return False
 

@@ -4,6 +4,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import traceback
 
 import runtime_scheduler as GLib
 
@@ -169,6 +170,8 @@ class ModManagerMixin:
                 if mod_info.get("title_key") == selected_mod_key
                 and mod_info.get("enabled")
                 and not mod_info.get("security_blocked")
+                and not mod_info.get("dependency_blocked")
+                and not mod_info.get("load_error")
                 and mod_info.get("game_title")
             ),
             None,
@@ -210,20 +213,33 @@ class ModManagerMixin:
                     continue
 
                 manifest = {}
+                manifest_error = None
                 manifest_path = os.path.join(mod_dir, "manifest.json")
                 if os.path.exists(manifest_path):
                     try:
                         with open(manifest_path, "r", encoding="utf-8") as f:
                             manifest = json.load(f)
-                    except Exception:
-                        pass
+                        if not isinstance(manifest, dict):
+                            raise ValueError("The manifest must be a JSON object")
+                    except (OSError, ValueError) as exc:
+                        manifest = {}
+                        manifest_error = exc
 
                 mod_info = self._get_mod_info(entry, mod_dir, manifest)
-                self._mod_paths[mod_info["id"]] = mod_dir
                 enabled, enabled_path = self._read_mod_enabled(mod_dir)
                 mod_source = "system" if mods_root == SYSTEM_MODS_DIR else "user"
                 mod_key = f"{mod_source}:{entry}"
-                security_result = scan_mod_security(mod_dir)
+                mod_info.update(enabled=enabled, enabled_path=enabled_path, root=mods_root, title_key=mod_key)
+                if manifest_error is not None:
+                    self._record_mod_load_error(mod_info, manifest_error, manifest_path)
+                    self.installed_mods.append(mod_info)
+                    continue
+                try:
+                    security_result = scan_mod_security(mod_dir)
+                except Exception as exc:
+                    self._record_mod_load_error(mod_info, exc, mod_py)
+                    self.installed_mods.append(mod_info)
+                    continue
                 security_level = int(security_result.get("level", 0))
                 security_fingerprint = str(security_result.get("fingerprint", ""))
                 security_dismissed = (
@@ -251,6 +267,11 @@ class ModManagerMixin:
                 if not enabled:
                     self.installed_mods.append(mod_info)
                     continue
+                if mod_info["id"] in self.loaded_mod_ids:
+                    mod_info["load_error"] = {"type": "Duplicate mod", "message": "A mod with this folder ID is already loaded.",
+                                              "file": "mod.py", "line": None}
+                    self.installed_mods.append(mod_info)
+                    continue
 
                 missing_dependencies = self._mod_dependencies_missing(mod_info)
                 if missing_dependencies:
@@ -260,8 +281,15 @@ class ModManagerMixin:
                     self.installed_mods.append(mod_info)
                     continue
 
+                self._mod_paths[mod_info["id"]] = mod_dir
                 self._current_mod_info = mod_info
                 previous_streak = dict(getattr(self, "_streak_settings", {}))
+                previous_currencies = {key: dict(data) for key, data in self.currencies.items()}
+                previous_upgrades = {key: dict(data) for key, data in self.upgrades.items()}
+                previous_achievements = {key: dict(data) if isinstance(data, dict) else data for key, data in self.achievements.items()}
+                previous_owners = (dict(self._mod_currency_owners), dict(self._mod_upgrade_owners))
+                previous_vanilla = set(getattr(self, "_disabled_vanilla", ()))
+                previous_clicker = (self.primary_currency, self.flesh_image_path, self.click_sound_path)
                 registration_ok = False
                 try:
                     loader = importlib.machinery.SourceFileLoader(entry, mod_py)
@@ -270,8 +298,9 @@ class ModManagerMixin:
                     mod.MOD_DIR  = mod_dir
                     mod.MANIFEST = manifest
                     loader.exec_module(mod)
-                    if hasattr(mod, "register"):
-                        mod.register(self)
+                    if not callable(getattr(mod, "register", None)):
+                        raise TypeError("mod.py must define register(game)")
+                    mod.register(self)
                     self.loaded_mod_ids.add(mod_info["id"])
                     self.installed_mods.append(mod_info)
                     registration_ok = True
@@ -281,21 +310,67 @@ class ModManagerMixin:
                     print(f"[mods] Paused '{entry}' because required mods are missing: {', '.join(mod_info['dependency_missing'])}")
                     self.installed_mods.append(mod_info)
                 except Exception as e:
-                    print(f"[mods] Failed to load '{entry}': {e}")
+                    self._record_mod_load_error(mod_info, e, mod_py)
+                    self.installed_mods.append(mod_info)
                 finally:
                     if not registration_ok:
-                        self._remove_progression_owner(mod_info["id"])
+                        self._run_mod_unload_hooks("load_failed", owner=mod_info["id"])
+                        self._remove_mod_runtime_objects(owner=mod_info["id"])
+                        if hasattr(self, "_remove_progression_owner"):
+                            self._remove_progression_owner(mod_info["id"])
                         self._base_cpc_overrides = {key: value for key, value in getattr(self, "_base_cpc_overrides", {}).items()
                                                     if key[0] != mod_info["id"]}
                         self._streak_settings = previous_streak
+                        self.currencies, self.upgrades = previous_currencies, previous_upgrades
+                        self.achievements = previous_achievements
+                        self._mod_currency_owners, self._mod_upgrade_owners = previous_owners
+                        self._disabled_vanilla = previous_vanilla
+                        self.primary_currency, self.flesh_image_path, self.click_sound_path = previous_clicker
+                        self._mod_paths.pop(mod_info["id"], None)
+                        self.invalidate_rate_cache()
                     self._current_mod_info = None
 
         self._apply_selected_game_title()
         self.refresh_upgrades_ui()
         self.refresh_achievements_ui()
 
+    @staticmethod
+    def _record_mod_load_error(info, error, entry_path):
+        filename = getattr(error, "filename", None)
+        if not isinstance(filename, str) or not filename:
+            filename = entry_path
+        line = getattr(error, "lineno", None)
+        root = os.path.normcase(os.path.abspath(info["path"]))
+        if line is None:
+            for frame in reversed(traceback.extract_tb(error.__traceback__)):
+                if os.path.normcase(os.path.abspath(frame.filename)).startswith(root + os.sep):
+                    filename, line = frame.filename, frame.lineno
+                    break
+        local = os.path.normcase(os.path.abspath(filename)).startswith(root + os.sep)
+        info["load_error"] = {"type": type(error).__name__, "message": str(error),
+                              "file": os.path.relpath(filename, info["path"]) if local else os.path.basename(filename),
+                              "line": line}
+        print(f"[mods] Failed to load '{info['id']}': {type(error).__name__}: {error}")
+        traceback.print_exception(error)
+
+    def _run_mod_unload_hooks(self, reason, owner=None):
+        hooks = getattr(self, "_mod_unload_hooks", [])
+        selected = [(mod, cb) for mod, cb in hooks if owner is None or mod == owner]
+        self._mod_unload_hooks = [(mod, cb) for mod, cb in hooks if owner is not None and mod != owner]
+        self._running_unload_hooks = True
+        try:
+            for mod, callback in reversed(selected):
+                try:
+                    self._run_with_mod_owner(mod, callback, {"game": self, "reason": reason, "mod_id": mod})
+                except Exception as exc:
+                    print(f"[mods] Cleanup failed for '{mod}': {exc}")
+        finally:
+            self._running_unload_hooks = False
+
     def get_loaded_mods(self):
-        return [dict(mod_info) for mod_info in self.installed_mods if mod_info.get("id") in self.loaded_mod_ids]
+        return [dict(mod_info) for mod_info in self.installed_mods
+                if mod_info.get("id") in self.loaded_mod_ids and mod_info.get("enabled")
+                and not any(mod_info.get(key) for key in ("load_error", "security_blocked", "dependency_blocked"))]
 
     def get_installed_mods(self):
         return [dict(mod_info) for mod_info in self.installed_mods]
@@ -356,14 +431,19 @@ class ModManagerMixin:
         except Exception:
             pass
 
-    def _remove_mod_runtime_objects(self):
-        if hasattr(self, "_flush_pending_crate_drops"):
+    def _remove_mod_runtime_objects(self, owner=None):
+        def selected(key):
+            return key != "__global__" if owner is None else key == owner
+
+        if owner is None and hasattr(self, "_flush_pending_crate_drops"):
             self._flush_pending_crate_drops()
+        if hasattr(self, "_remove_run_goals"):
+            self._remove_run_goals(owner)
         for key, reward in list(getattr(self, "_mod_crate_rewards", {}).items()):
-            if reward.get("owner") != "__global__":
+            if selected(reward.get("owner")):
                 self._mod_crate_rewards.pop(key, None)
         for timer_id, timer_info in list(self._mod_timers.items()):
-            if timer_info.get("owner") == "__global__":
+            if not selected(timer_info.get("owner")):
                 continue
             try:
                 GLib.source_remove(timer_info["source_id"])
@@ -372,62 +452,73 @@ class ModManagerMixin:
             self._mod_timers.pop(timer_id, None)
 
         for event_name in list(self._event_hooks.keys()):
-            kept = [hook for hook in self._event_hooks[event_name] if hook.get("owner") == "__global__"]
+            kept = [hook for hook in self._event_hooks[event_name] if not selected(hook.get("owner"))]
             if kept:
                 self._event_hooks[event_name] = kept
             else:
                 self._event_hooks.pop(event_name, None)
 
         for key, modifier_info in list(self._click_modifiers.items()):
-            if modifier_info.get("owner") != "__global__":
+            if selected(modifier_info.get("owner")):
                 self._click_modifiers.pop(key, None)
 
         for api_name, api_info in list(self.mod_apis.items()):
-            if api_info.get("owner") != "__global__":
+            if selected(api_info.get("owner")):
                 self.unregister_api(api_name)
 
         for command_name, command_info in list(self.console_commands.items()):
-            if command_info.get("owner") != "__global__":
+            if selected(command_info.get("owner")):
                 self.unregister_console_command(command_name)
-        self._register_default_console_commands()
+        if owner is None:
+            self._register_default_console_commands()
 
         for item in list(self._mod_button_widgets):
+            if owner is not None and (not isinstance(item, dict) or not selected(item.get("owner"))):
+                continue
             widget = item.get("widget") if isinstance(item, dict) else item
             self._remove_widget_from_parent(widget)
-        self._mod_button_widgets.clear()
+            if item in self._mod_button_widgets:
+                self._mod_button_widgets.remove(item)
 
         for handle in list(self._mod_image_widgets):
-            if getattr(handle, "owner", "__global__") == "__global__":
-                continue
-            handle.remove()
+            if selected(getattr(handle, "owner", "__global__")):
+                handle.remove()
 
         for sprite_id, sprite in list(self._mod_sprites.items()):
-            if getattr(sprite, "owner", "__global__") == "__global__":
-                continue
-            sprite.remove()
+            if selected(getattr(sprite, "owner", "__global__")):
+                sprite.remove()
 
         for surface in list(getattr(self, "_qt_surfaces", {}).values()):
-            if getattr(surface, "owner", "__global__") != "__global__":
+            if selected(getattr(surface, "owner", "__global__")):
                 surface.remove()
 
         for layer_id, layer in list(self._mod_draw_layers.items()):
-            if getattr(layer, "owner", "__global__") == "__global__":
-                continue
-            layer.remove()
+            if selected(getattr(layer, "owner", "__global__")):
+                layer.remove()
 
         for tab_id in list(self._tab_pages.keys()):
-            if tab_id not in self._builtin_tab_ids:
+            if tab_id not in self._builtin_tab_ids and (owner is None or selected(self._mod_tab_owners.get(tab_id))):
                 self._remove_tab_page(tab_id)
 
-        self._pending_tabs.clear()
-        self._pending_buttons.clear()
-        self._pending_images.clear()
-        self._pending_sprites = [sprite for sprite in self._pending_sprites if getattr(sprite, "owner", "__global__") == "__global__"]
-        self._pending_draw_layers = [layer for layer in self._pending_draw_layers if getattr(layer, "owner", "__global__") == "__global__"]
+        if owner is None:
+            self._pending_tabs.clear()
+            self._pending_buttons.clear()
+            self._pending_images.clear()
+        else:
+            self._pending_tabs[:] = [tab for tab in self._pending_tabs if not selected(tab[3])]
+            for buttons in self._pending_buttons.values():
+                buttons[:] = [button for button in buttons if not selected(button[2])]
+            for images in self._pending_images.values():
+                images[:] = [image for image in images if not selected(getattr(image, "owner", "__global__"))]
+            for tab in getattr(self, "_qt_tab_themes", {}).values():
+                tab.pop(owner, None)
+        self._pending_sprites[:] = [sprite for sprite in self._pending_sprites if not selected(getattr(sprite, "owner", "__global__"))]
+        self._pending_draw_layers[:] = [layer for layer in self._pending_draw_layers if not selected(getattr(layer, "owner", "__global__"))]
 
     def _reset_mod_registries(self):
         self._disabled_vanilla = set()
-        self._reset_progression_registry()
+        if hasattr(self, "_reset_progression_registry"):
+            self._reset_progression_registry()
         self._mod_setting_definitions = {}
         self.currencies = clone_json_data(BASE_CURRENCIES)
         self.upgrades = clone_json_data(BASE_UPGRADES)
@@ -466,6 +557,9 @@ class ModManagerMixin:
         self.update_labels()
 
     def reload_mods(self):
+        if getattr(self, "_running_unload_hooks", False):
+            raise RuntimeError("Cannot reload mods during unload")
+        self._run_mod_unload_hooks("reload")
         self.flush_dirty_save(auto_backup=False)
         self._current_mod_info = None
         self._remove_mod_runtime_objects()
@@ -476,5 +570,6 @@ class ModManagerMixin:
         self._refresh_after_mod_reload()
         loaded = len(self.loaded_mod_ids)
         paused = sum(1 for mod in self.installed_mods if mod.get("security_blocked") or mod.get("dependency_blocked"))
+        failed = sum(1 for mod in self.installed_mods if mod.get("enabled") and mod.get("load_error"))
         disabled = sum(1 for mod in self.installed_mods if not mod.get("enabled"))
-        return f"Reloaded mods. Loaded: {loaded}. Paused: {paused}. Disabled: {disabled}."
+        return f"Reloaded mods. Loaded: {loaded}. Paused: {paused}. Failed: {failed}. Disabled: {disabled}."

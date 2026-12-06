@@ -5,7 +5,7 @@ I used to call this a joke, but I'm not so sure anymore.
 
 This game is **IN DEVELOPMENT**.
 
-**1.5.0-rc1** is a prerelease. New features are frozen while bugs and compatibility
+**1.5.0-rc2** is a prerelease. New features are frozen while bugs and compatibility
 are checked. Progression can still become repetitive after several rebirths;
 longer-run pacing needs more player feedback before the stable release.
 

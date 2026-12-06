@@ -22,6 +22,7 @@ from core_runtime import initialize_runtime
 from defaults import DEFAULT_SETTINGS
 from game_state import GameStateMixin
 from progression import ProgressionMixin, StreakMixin, COSMETICS, TESTABLE_COSMETICS, CRATE_TIERS, GEAR, POTIONS
+from mod_goals import ModGoalsMixin
 from gameplay_core import GameplayCoreMixin
 from mod_api import ModApiMixin, VANILLA_PARTS, vanilla_enabled
 from mod_manager import ModManagerMixin
@@ -345,7 +346,7 @@ class SurfaceImages(QQuickImageProvider):
 
 
 class QtGame(
-    LegacyUiMixin, QtModUiMixin, ProgressionMixin, StreakMixin, GameStateMixin, ThreadedRpcMixin, SaveManagerMixin,
+    LegacyUiMixin, QtModUiMixin, ModGoalsMixin, ProgressionMixin, StreakMixin, GameStateMixin, ThreadedRpcMixin, SaveManagerMixin,
     ModManagerMixin, ModApiMixin, GameplayCoreMixin, ConsoleCommandsMixin, QObject,
 ):
     liveChanged = Signal()
@@ -390,6 +391,10 @@ class QtGame(
         self._sprite_model = SpriteModel(self)
         self._live = {}
         self._catalog = {}
+        self._selected_tab = "upgrades"
+        self._tab_alerts = set()
+        self._tab_alert_state = None
+        self._tab_alert_save_id = None
         self._status = ""
         self._console_text = ""
         self._log_pending = deque(maxlen=2000)
@@ -414,6 +419,7 @@ class QtGame(
             self.init_qt_mod_ui()
             self.init_legacy_ui()
             self._leaderboard = LeaderboardController(self)
+            self._leaderboard.changed.connect(self._notify_live)
             self.load_mods()
             missing = self._startup_missing_active_save()
             if missing:
@@ -543,6 +549,140 @@ class QtGame(
     def console_print(self, text=""):
         print(str(text))
 
+    @Slot(str)
+    def setSelectedTab(self, tab_id):
+        self._selected_tab = str(tab_id or "")
+        if self._selected_tab in self._tab_alerts:
+            self._tab_alerts.discard(self._selected_tab)
+            if self._live:
+                self._live = dict(self._live, tabBadges=self._tab_badges_snapshot())
+                self.liveChanged.emit()
+
+    def _capture_tab_alert_state(self):
+        live = self._live or {}
+        catalog = self._catalog or {}
+        upgrade_info = live.get("upgradeInfo") or {}
+        prog = live.get("progression") or {}
+        run_goals = live.get("runGoals") or []
+        mod_settings = live.get("modSettings") or []
+        live_achievements = live.get("achievements") or []
+        catalog_saves = catalog.get("saves") or []
+        catalog_mods = catalog.get("mods") or []
+        catalog_tabs = catalog.get("tabs") or []
+        catalog_buttons = catalog.get("buttons") or []
+        catalog_images = catalog.get("images") or []
+        catalog_surfaces = catalog.get("surfaces") or []
+        return {
+            "upgrades": {
+                "visible": frozenset(uid for uid, info in upgrade_info.items() if info.get("visible")),
+                "affordable": frozenset(uid for uid, info in upgrade_info.items() if info.get("canBuy")),
+            },
+            "achievements": frozenset(item["id"] for item in live_achievements),
+            "crates": {
+                "crates": {
+                    (kind, tier): int(count)
+                    for kind, tiers in (prog.get("crates") or {}).items()
+                    for tier, count in tiers.items()
+                },
+                "gear": {item["id"]: int(item["level"]) for item in (prog.get("gear") or [])},
+                "cosmetics": frozenset(item["id"] for item in (prog.get("cosmetics") or [])),
+                "potions": {item["id"]: int(item["count"]) for item in (prog.get("potions") or [])},
+                "run_upgrades": {item["name"]: int(item["count"]) for item in (prog.get("runUpgrades") or [])},
+            },
+            "rebirth": {
+                "can_rebirth": bool(prog.get("canRebirth")),
+                "pending_choices": int(prog.get("pendingChoices") or 0),
+                "shop_affordable": frozenset(item["id"] for item in (prog.get("shop") or []) if item.get("canBuy")),
+            },
+            "goals": {
+                "ids": frozenset(goal["id"] for goal in run_goals),
+                "claimable": frozenset(goal["id"] for goal in run_goals if goal.get("canClaim")),
+            },
+            "saves": frozenset(slot["id"] for slot in catalog_saves),
+            "settings": {
+                "mods": frozenset(mod["key"] for mod in catalog_mods),
+                "settings": frozenset(setting["id"] for setting in mod_settings),
+                "failed": frozenset(
+                    mod["key"] for mod in catalog_mods
+                    if mod.get("enabled") and (mod.get("loadError") or {}).get("type")
+                ),
+                "blocked": frozenset(mod["key"] for mod in catalog_mods if mod.get("blocked")),
+            },
+            "leaderboard": tuple(
+                (str(row.get("username", "")), str(row.get("flesh", row.get("score", ""))))
+                for row in (self._leaderboard.state.get("rows") or [])
+            ),
+            "mod_tabs": {
+                tab["id"]: json.dumps({
+                    "label": tab.get("label"),
+                    "items": tab.get("items", []),
+                    "buttons": [button for button in catalog_buttons if button.get("tabId") == tab["id"]],
+                    "images": [image for image in catalog_images if image.get("tabId") == tab["id"]],
+                    "surfaces": [surface for surface in catalog_surfaces if surface.get("tabId") == tab["id"]],
+                }, sort_keys=True)
+                for tab in catalog_tabs if tab.get("visible") is not False
+            },
+        }
+
+    def _update_tab_alerts(self):
+        current = self._capture_tab_alert_state()
+        if self._tab_alert_state is None or self._tab_alert_save_id != self.active_save_id:
+            self._tab_alert_state = current
+            self._tab_alert_save_id = self.active_save_id
+            self._tab_alerts.clear()
+            if current["goals"]["claimable"] and self._selected_tab != "goals":
+                self._tab_alerts.add("goals")
+            if (current["settings"]["failed"] or current["settings"]["blocked"]) and self._selected_tab != "settings":
+                self._tab_alerts.add("settings")
+        else:
+            prev = self._tab_alert_state
+            changed_tabs = set()
+            if (current["upgrades"]["visible"] - prev["upgrades"]["visible"]
+                    or current["upgrades"]["affordable"] - prev["upgrades"]["affordable"]):
+                changed_tabs.add("upgrades")
+            if current["achievements"] - prev["achievements"]:
+                changed_tabs.add("achievements")
+            crates_changed = bool(current["crates"]["cosmetics"] - prev["crates"]["cosmetics"])
+            if not crates_changed:
+                for bucket in ("crates", "gear", "potions", "run_upgrades"):
+                    prev_bucket = prev["crates"][bucket]
+                    if any(count > prev_bucket.get(key, 0) for key, count in current["crates"][bucket].items()):
+                        crates_changed = True
+                        break
+            if crates_changed:
+                changed_tabs.add("crates")
+            if ((current["rebirth"]["can_rebirth"] and not prev["rebirth"]["can_rebirth"])
+                    or current["rebirth"]["pending_choices"] > prev["rebirth"]["pending_choices"]
+                    or current["rebirth"]["shop_affordable"] - prev["rebirth"]["shop_affordable"]):
+                changed_tabs.add("rebirth")
+            if (current["goals"]["ids"] - prev["goals"]["ids"]
+                    or current["goals"]["claimable"] - prev["goals"]["claimable"]):
+                changed_tabs.add("goals")
+            if current["saves"] - prev["saves"]:
+                changed_tabs.add("saves")
+            if any(current["settings"][key] - prev["settings"][key] for key in ("mods", "settings", "failed", "blocked")):
+                changed_tabs.add("settings")
+            if current["leaderboard"] != prev["leaderboard"] and bool(current["leaderboard"]):
+                changed_tabs.add("leaderboard")
+            for tab_id, signature in current["mod_tabs"].items():
+                if tab_id not in prev["mod_tabs"] or prev["mod_tabs"][tab_id] != signature:
+                    changed_tabs.add(tab_id)
+            builtin_alert_tabs = {"upgrades", "saves", "achievements", "crates", "rebirth", "goals", "settings", "leaderboard"}
+            self._tab_alerts = {
+                tab_id for tab_id in (self._tab_alerts | changed_tabs)
+                if tab_id in builtin_alert_tabs or tab_id in current["mod_tabs"]
+            }
+            self._tab_alert_state = current
+        self._tab_alerts.discard(self._selected_tab)
+        self._tab_alerts.discard("stats")
+        self._tab_alerts.discard("console")
+
+    def _tab_badges_snapshot(self):
+        badges = {tab_id: "new" for tab_id in self._tab_alerts if tab_id not in ("stats", "console")}
+        if any(info.get("enabled") and info.get("load_error") for info in self.installed_mods):
+            badges["console"] = "error"
+        return badges
+
     def _publish(self):
         if self._initializing or self._closed:
             return
@@ -553,6 +693,44 @@ class QtGame(
         if text:
             self._console_text = (self._console_text + text)[-100_000:]
             self.consoleChanged.emit()
+        if self._catalog_dirty:
+            self._catalog_dirty = False
+            self._catalog = {
+                "vanilla": {part: vanilla_enabled(self, part) for part in VANILLA_PARTS},
+                "builtinTabs": {
+                    "upgrades": vanilla_enabled(self, "upgrades") or bool(self.upgrades),
+                    "achievements": vanilla_enabled(self, "achievements") or any(
+                        data.get("source") == "mod" and self._achievement_is_active(key, data)
+                        for key, data in self.achievements.items() if isinstance(data, dict)),
+                    "crates": bool(self._progression_defs("crates")) or any(
+                        d["owner"] != "__vanilla__" for table in ("equipment", "skins", "potions", "run_upgrades")
+                        for d in self._progression_defs(table).values()),
+                    "rebirth": vanilla_enabled(self, "rebirth") or bool(self._progression_defs("rebirth_upgrades")),
+                    "goals": bool(getattr(self, "_mod_run_goals", {})),
+                },
+                "progression": self.progression_catalog(),
+                "shopItems": equipment_catalog(self),
+                "upgrades": [{"id": uid, "name": data.get("name", uid), "desc": data.get("desc", ""),
+                    "category": data.get("category", "misc"),
+                    "currency": self.currencies.get(data.get("cost_currency", "flesh"), {}).get("display_name", data.get("cost_currency", "flesh"))}
+                    for uid, data in self.upgrades.items()],
+                "saves": [{"id": slot["id"], "name": slot["name"], "kind": slot.get("save_kind", "singleplayer"),
+                    "updated": str(slot.get("updated_at", "")), "active": slot["id"] == self.active_save_id,
+                    "requiredMods": [m.get("name", m.get("id", "")) if isinstance(m, dict) else str(m) for m in slot.get("required_mods", [])]}
+                    for slot in list_save_slots()],
+                "mods": [{"id": info["id"], "key": info["title_key"], "name": info.get("name", info["id"]),
+                    "author": info.get("author", "Unknown"), "version": info.get("version", ""),
+                    "description": info.get("description", ""), "enabled": bool(info.get("enabled")),
+                    "blocked": bool(info.get("security_blocked") or info.get("dependency_blocked")),
+                    "level": info.get("security_level", 0),
+                    "reasons": info.get("security_reasons", []) + info.get("dependency_missing", []),
+                    "loadError": info.get("load_error", {}),
+                    "legacy": bool(info.get("deprecation_warnings")), "gameTitle": info.get("game_title", ""),
+                    "titleSelected": self.settings.get("game_title_mod_key") == info["title_key"]}
+                    for info in self.installed_mods],
+                **self._mod_ui_snapshot(),
+            }
+            self.catalogChanged.emit()
         if self._live_dirty:
             self._live_dirty = False
             currencies = [{
@@ -589,49 +767,16 @@ class QtGame(
                 "statsText": "\n".join(stats),
                 "workshop": workshop_state(self),
                 "progression": self.progression_snapshot(),
+                "runGoals": self.run_goals_snapshot(),
                 "modSettings": self._mod_settings_snapshot(),
                 "achievements": [{"id": key, "name": data.get("name", key), "desc": data.get("desc", "")}
                     for key, data in self.achievements.items()
                     if isinstance(data, dict) and data.get("unlocked") and self._achievement_is_active(key, data)],
                 "sprites": self._sprite_snapshot(),
             }
+            self._update_tab_alerts()
+            self._live["tabBadges"] = self._tab_badges_snapshot()
             self.liveChanged.emit()
-        if self._catalog_dirty:
-            self._catalog_dirty = False
-            self._catalog = {
-                "vanilla": {part: vanilla_enabled(self, part) for part in VANILLA_PARTS},
-                "builtinTabs": {
-                    "upgrades": vanilla_enabled(self, "upgrades") or bool(self.upgrades),
-                    "achievements": vanilla_enabled(self, "achievements") or any(
-                        data.get("source") == "mod" and self._achievement_is_active(key, data)
-                        for key, data in self.achievements.items() if isinstance(data, dict)),
-                    "crates": bool(self._progression_defs("crates")) or any(
-                        d["owner"] != "__vanilla__" for table in ("equipment", "skins", "potions", "run_upgrades")
-                        for d in self._progression_defs(table).values()),
-                    "rebirth": vanilla_enabled(self, "rebirth") or bool(self._progression_defs("rebirth_upgrades")),
-                },
-                "progression": self.progression_catalog(),
-                "shopItems": equipment_catalog(self),
-                "upgrades": [{"id": uid, "name": data.get("name", uid), "desc": data.get("desc", ""),
-                    "category": data.get("category", data.get("type", "misc")),
-                    "currency": self.currencies.get(data.get("cost_currency", "flesh"), {}).get("display_name", data.get("cost_currency", "flesh"))}
-                    for uid, data in self.upgrades.items()],
-                "saves": [{"id": slot["id"], "name": slot["name"], "kind": slot.get("save_kind", "singleplayer"),
-                    "updated": str(slot.get("updated_at", "")), "active": slot["id"] == self.active_save_id,
-                    "requiredMods": [m.get("name", m.get("id", "")) if isinstance(m, dict) else str(m) for m in slot.get("required_mods", [])]}
-                    for slot in list_save_slots()],
-                "mods": [{"id": info["id"], "key": info["title_key"], "name": info.get("name", info["id"]),
-                    "author": info.get("author", "Unknown"), "version": info.get("version", ""),
-                    "description": info.get("description", ""), "enabled": bool(info.get("enabled")),
-                    "blocked": bool(info.get("security_blocked") or info.get("dependency_blocked")),
-                    "level": info.get("security_level", 0),
-                    "reasons": info.get("security_reasons", []) + info.get("dependency_missing", []),
-                    "legacy": bool(info.get("deprecation_warnings")), "gameTitle": info.get("game_title", ""),
-                    "titleSelected": self.settings.get("game_title_mod_key") == info["title_key"]}
-                    for info in self.installed_mods],
-                **self._mod_ui_snapshot(),
-            }
-            self.catalogChanged.emit()
 
     def _sprite_snapshot(self):
         records = []
@@ -866,6 +1011,12 @@ class QtGame(
     @Slot(str)
     def equipGear(self, item_id):
         self._perform(lambda: self.equip_gear(item_id))
+
+    @Slot(str)
+    def claimRunGoal(self, goal_id):
+        if not self._startup_guard:
+            _, message = self.claim_run_goal(goal_id)
+            self._set_status(message)
 
     @Slot(str)
     def selectCosmetic(self, item_id):
@@ -1153,7 +1304,7 @@ class QtGame(
     @Slot(str, bool)
     def selectModTitle(self, key, enabled):
         info = self._find_mod(key)
-        if not info or info.get("security_blocked") or not info.get("enabled"):
+        if not info or info.get("security_blocked") or info.get("dependency_blocked") or info.get("load_error") or not info.get("enabled"):
             return
         self.settings["game_title_mod_key"] = key if enabled else ""
         save_json(SETTINGS_FILE, self.settings)
@@ -1266,9 +1417,11 @@ class QtGame(
 
     @Slot()
     def shutdown(self):
-        if self._closed:
+        if self._closed or getattr(self, "_shutting_down", False):
             return
+        self._shutting_down = True
         try:
+            self._run_mod_unload_hooks("exit")
             if not self._startup_guard:
                 self._flush_pending_crate_drops()
                 self.save_current_progress(auto_backup=True)

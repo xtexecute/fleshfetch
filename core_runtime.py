@@ -118,7 +118,7 @@ def initialize_runtime(self):
     self._pending_draw_layers = []
     # map of tab_id -> Gtk.Box (the page widget), filled after build_ui
     self._tab_pages = {}
-    self._builtin_tab_ids = {"upgrades", "achievements", "leaderboard", "saves", "settings", "console", "stats", "crates", "rebirth"}
+    self._builtin_tab_ids = {"upgrades", "achievements", "leaderboard", "saves", "settings", "console", "stats", "crates", "rebirth", "goals"}
     self._mod_tab_owners = {}
     self._mod_button_widgets = []
     self._mod_image_widgets = []

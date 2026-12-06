@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 AbstractButton {
     id: control
@@ -9,6 +10,8 @@ AbstractButton {
     property bool selected: false
     property bool destructive: false
     property bool tabStyle: false
+    property string badgeText: ""
+    property color badgeColor: theme.warning
     property var sprites: ({})
     property var spriteBorder: ({left: 8, top: 8, right: 8, bottom: 8})
     readonly property string spriteSource: (!enabled && sprites.disabled ? sprites.disabled
@@ -35,15 +38,37 @@ AbstractButton {
     Accessible.name: text
     font.family: theme.family
     font.pixelSize: 14
-    contentItem: Text {
+    contentItem: Item {
+        implicitWidth: labelRow.implicitWidth
+        implicitHeight: labelRow.implicitHeight
         transform: Translate { y: control.animatedOffset }
-        text: control.text
-        font: control.font
-        color: !control.enabled ? control.theme.muted
-              : control.destructive ? control.theme.danger : control.theme.text
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
+        RowLayout {
+            id: labelRow
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width)
+            spacing: badgeLabel.visible ? 5 : 0
+            Text {
+                text: control.text
+                font: control.font
+                color: !control.enabled ? control.theme.muted
+                      : control.destructive ? control.theme.danger : control.theme.text
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            Text {
+                id: badgeLabel
+                objectName: control.tabStyle && control.objectName ? control.objectName + ":badge" : ""
+                visible: control.badgeText.length > 0
+                text: control.badgeText
+                font.family: control.font.family
+                font.pixelSize: control.font.pixelSize + (control.badgeText === "\u00d7" ? 2 : 0)
+                font.bold: true
+                color: control.badgeColor
+                verticalAlignment: Text.AlignVCenter
+            }
+        }
     }
     background: Item {
         transform: Translate { y: control.animatedOffset }
