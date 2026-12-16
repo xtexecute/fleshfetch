@@ -2,6 +2,7 @@
 import argparse
 import sys
 
+from android_env import IS_ANDROID_UI
 from bootstrap import _handle_uncaught_exception
 from paths import ensure_app_dirs
 from app_version import VERSION
@@ -24,6 +25,12 @@ def _parse_args(argv):
 
 
 def main(argv=None):
+    if IS_ANDROID_UI:
+        ensure_app_dirs()
+        from qt_frontend import main as run_game
+
+        return run_game()
+
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     if args.splash_only:
         from startup_splash import run_splash

@@ -3,6 +3,8 @@ import os
 import sys
 import traceback
 
+from android_env import IS_ANDROID_DEVICE, android_config_dir
+
 # PyInstaller's Windows no-console/windowed mode sets stdin, stdout, and
 # stderr to None. Several GUI/runtime libraries still expect file-like stream
 # objects during startup, so install harmless devnull handles before imports.
@@ -24,6 +26,8 @@ _ensure_standard_streams()
 
 
 def _get_config_dir():
+    if IS_ANDROID_DEVICE:
+        return android_config_dir()
     if os.name == "nt":
         return os.path.join(
             os.environ.get("APPDATA", os.path.expanduser("~")), "fleshfetch"
@@ -79,6 +83,7 @@ def _handle_uncaught_exception(exc_type, exc, tb):
 
 sys.excepthook = _handle_uncaught_exception
 
-os.environ["GDK_SCALE"] = "1"
-os.environ["GDK_DPI_SCALE"] = "1"
-os.environ["GTK_THEME"] = "Adwaita"
+if not IS_ANDROID_DEVICE:
+    os.environ["GDK_SCALE"] = "1"
+    os.environ["GDK_DPI_SCALE"] = "1"
+    os.environ["GTK_THEME"] = "Adwaita"

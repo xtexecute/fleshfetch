@@ -8,10 +8,14 @@ import threading
 import wave
 
 
+from android_env import IS_ANDROID_DEVICE, android_cache_dir
+
 PITCH_SPREAD = {"default": 0.03, "organic": 0.05, "mechanical": 0.02}
 
 
 def _cache_dir():
+    if IS_ANDROID_DEVICE:
+        return Path(android_cache_dir())
     if os.name == "nt":
         root = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or Path.home()
     else:
@@ -53,6 +57,8 @@ def pitch_variant_paths(path, profile="default", cache_dir=None):
     if profile not in PITCH_SPREAD:
         raise ValueError(f"Unknown click pitch profile: {profile}")
     source = os.path.abspath(os.fspath(path))
+    if IS_ANDROID_DEVICE:
+        return (source,)
     try:
         stat = os.stat(source)
         return _build_variants(source, profile, stat.st_mtime_ns, stat.st_size,

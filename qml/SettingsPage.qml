@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ScrollView {
@@ -107,6 +108,15 @@ ScrollView {
         RowLayout {
             Layout.fillWidth: true
             SectionTitle { theme: page.theme; text: "Installed mods"; Layout.fillWidth: true }
+            PixelButton {
+                id: importModButton
+                objectName: "importModButton"
+                theme: page.theme
+                text: "Import mod"
+                tooltip: "Import a mod from a .zip file or folder"
+                Accessible.name: "Import mod"
+                onClicked: importModDialog.open()
+            }
             PixelButton { theme: page.theme; text: "\u21bb"; tooltip: "Reload mods"; Accessible.name: "Reload mods"; onClicked: game.reloadMods() }
         }
         Repeater {
@@ -115,5 +125,84 @@ ScrollView {
         }
         Text { text: "No mods installed"; visible: (game.catalog.mods || []).length === 0; color: page.theme.muted; font.pixelSize: 14 }
         Item { Layout.preferredHeight: 12 }
+    }
+    Dialog {
+        id: importModDialog
+        objectName: "importModDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(340, (Overlay.overlay ? Overlay.overlay.width : 360) - 32)
+        modal: true
+        focus: true
+        padding: 18
+        title: "Import mod"
+        background: PixelFrame { theme: page.theme }
+        header: Text {
+            text: importModDialog.title
+            color: page.theme.text
+            font.family: page.theme.mono
+            font.pixelSize: 17
+            font.bold: true
+            wrapMode: Text.Wrap
+            padding: 18
+            bottomPadding: 8
+        }
+        contentItem: ColumnLayout {
+            spacing: 10
+            Text {
+                text: "Choose a .zip archive or a mod folder containing mod.py."
+                color: page.theme.text
+                font.pixelSize: 14
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            PixelButton {
+                id: importModZipButton
+                objectName: "importModZipButton"
+                theme: page.theme
+                text: "Import .zip"
+                Layout.fillWidth: true
+                onClicked: {
+                    importModDialog.close()
+                    Qt.callLater(function() { modZipDialog.open() })
+                }
+            }
+            PixelButton {
+                id: importModFolderButton
+                objectName: "importModFolderButton"
+                theme: page.theme
+                text: "Import folder"
+                Layout.fillWidth: true
+                onClicked: {
+                    importModDialog.close()
+                    Qt.callLater(function() { modFolderDialog.open() })
+                }
+            }
+        }
+        footer: RowLayout {
+            spacing: 8
+            Item { Layout.fillWidth: true }
+            PixelButton {
+                theme: page.theme
+                text: "Cancel"
+                Layout.rightMargin: 14
+                Layout.bottomMargin: 14
+                onClicked: importModDialog.close()
+            }
+        }
+    }
+    FileDialog {
+        id: modZipDialog
+        objectName: "modZipDialog"
+        title: "Import mod (.zip)"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Mod archives (*.zip)", "All files (*)"]
+        onAccepted: game.importModZip(selectedFile.toString())
+    }
+    FolderDialog {
+        id: modFolderDialog
+        objectName: "modFolderDialog"
+        title: "Import mod folder"
+        onAccepted: game.importModFolder(selectedFolder.toString())
     }
 }

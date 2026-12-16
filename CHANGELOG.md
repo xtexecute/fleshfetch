@@ -3,7 +3,7 @@
 ## 1.5.0-rc2
 
 - Mods can add run goals with progress tracking and rewards that can be claimed once per rebirth.
-- Added `on_unload()` for cleanup on reload, failed registration, and exit. FleshDoom uses it to stop its session.
+- Added `on_unload()` for cleanup on reload, failed registration, and exit.
 - Settings shows which mods failed to load, with the error, file, and line when available.
 - Failed mods in Settings show a red ×, expand their error automatically, and disable title selection. Failed mod registration also rolls back registered achievements.
 - Tabs show a yellow ! indicator when something new happens in another tab (excluding Statistics and Console). Console shows a red × when an enabled mod fails to load.

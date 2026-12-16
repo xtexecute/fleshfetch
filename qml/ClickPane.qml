@@ -161,99 +161,99 @@ ColumnLayout {
                 }
             }
             function react(hitX, hitY, outcome) {
-                if (cosmetic === "temporal_echo") {
+                if (cosmetic === "temporal_echo" && temporalEchoLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    temporalEcho.recordHit(local.x / fleshArt.width, local.y / fleshArt.height)
+                    temporalEchoLoader.item.recordHit(local.x / fleshArt.width, local.y / fleshArt.height)
                 }
                 if (cosmetic !== "fishbowl" && cosmetic !== "blacksmith" && cosmetic !== "zero_gravity"
                         && cosmetic !== "event_horizon" && cosmetic !== "tidal_planet" && cosmetic !== "snow_globe"
                         && cosmetic !== "lava_lamp" && cosmetic !== "marionette")
                     compressionBounce.restart()
                 if (cosmetic === "magnet") magnetSnap.restart()
-                if (cosmetic === "ticket_roll") ticketRollArt.react()
-                if (cosmetic === "sky") {
-                    skyArt.react()
+                if (cosmetic === "ticket_roll" && ticketRollLoader.item) ticketRollLoader.item.react()
+                if (cosmetic === "sky" && skyArtLoader.item) {
+                    skyArtLoader.item.react()
                     skyLiftAnim.restart()
                 }
-                if (cosmetic === "hologram") hologramArt.react()
-                if (cosmetic === "thunderhead") thunderheadArt.react()
-                if (cosmetic === "pinball") {
-                    const point = stage.mapToItem(pinballArt, hitX, hitY)
-                    pinballArt.react(point.x, point.y)
+                if (cosmetic === "hologram" && hologramLoader.item) hologramLoader.item.react()
+                if (cosmetic === "thunderhead" && thunderheadLoader.item) thunderheadLoader.item.react()
+                if (cosmetic === "pinball" && pinballLoader.item) {
+                    const point = stage.mapToItem(pinballLoader.item, hitX, hitY)
+                    pinballLoader.item.react(point.x, point.y)
                 }
-                if (cosmetic === "slot_machine") slotMachineArt.react()
-                if (cosmetic === "blacksmith") {
-                    blacksmithArt.react()
+                if (cosmetic === "slot_machine" && slotMachineLoader.item) slotMachineLoader.item.react()
+                if (cosmetic === "blacksmith" && blacksmithLoader.item) {
+                    blacksmithLoader.item.react()
                 }
-                if (cosmetic === "comet") cometArt.react()
-                if (cosmetic === "rose") roseArt.react()
-                if (cosmetic === "sunlight") sunlight.strike(hitX / width, hitY / height)
-                if (cosmetic === "event_horizon") eventHorizon.strike(hitX, hitY)
-                if (cosmetic === "tidal_planet") tidalPlanet.strike(hitX, hitY)
-                if(cosmetic === "snow_globe") {
-                    const point=snowGlobe.mapFromItem(stage,hitX,hitY)
-                    snowGlobe.strike(point.x,point.y)
+                if (cosmetic === "comet" && cometLoader.item) cometLoader.item.react()
+                if (cosmetic === "rose" && roseArtLoader.item) roseArtLoader.item.react()
+                if (cosmetic === "sunlight" && sunlightLoader.item) sunlightLoader.item.strike(hitX / width, hitY / height)
+                if (cosmetic === "event_horizon" && eventHorizonLoader.item) eventHorizonLoader.item.strike(hitX, hitY)
+                if (cosmetic === "tidal_planet" && tidalPlanetLoader.item) tidalPlanetLoader.item.strike(hitX, hitY)
+                if (cosmetic === "snow_globe" && snowGlobeLoader.item) {
+                    const point = snowGlobeLoader.item.mapFromItem(stage, hitX, hitY)
+                    snowGlobeLoader.item.strike(point.x, point.y)
                 }
-                if(cosmetic === "lava_lamp") {
-                    const point=lavaLamp.mapFromItem(stage,hitX,hitY)
-                    lavaLamp.strike(point.x,point.y)
+                if (cosmetic === "lava_lamp" && lavaLampLoader.item) {
+                    const point = lavaLampLoader.item.mapFromItem(stage, hitX, hitY)
+                    lavaLampLoader.item.strike(point.x, point.y)
                 }
-                if(cosmetic === "marionette") {
-                    const point=marionette.mapFromItem(stage,hitX,hitY)
-                    const uv=marionette.texturePoint(point.x,point.y)
-                    marionette.strike(uv.x,uv.y)
+                if (cosmetic === "marionette" && marionetteLoader.item) {
+                    const point = marionetteLoader.item.mapFromItem(stage, hitX, hitY)
+                    const uv = marionetteLoader.item.texturePoint(point.x, point.y)
+                    marionetteLoader.item.strike(uv.x, uv.y)
                 }
-                if (cosmetic === "neon_outline") {
-                    const local=fleshArt.mapFromItem(stage,hitX,hitY)
-                    neonOutline.strike(local.x/fleshArt.width,local.y/fleshArt.height)
-                }
-                if (cosmetic === "star_map") {
-                    const local=fleshArt.mapFromItem(stage,hitX,hitY)
-                    starMap.strike(local.x/fleshArt.width,local.y/fleshArt.height)
-                }
-                if (cosmetic === "deep_blue") {
+                if (cosmetic === "neon_outline" && neonOutlineLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    deepBlue.strike(local.x / fleshArt.width, local.y / fleshArt.height, hitX, hitY)
+                    neonOutlineLoader.item.strike(local.x / fleshArt.width, local.y / fleshArt.height)
                 }
-                if (cosmetic === "aurora_ribbon") {
-                    const local = aurora.mapFromItem(stage, hitX, hitY)
-                    aurora.strike(local.x, local.y)
-                }
-                if (cosmetic === "sundial") sundial.advance()
-                if (cosmetic === "prism_rain") prismRain.strike(hitX, hitY)
-                if (cosmetic === "lightbox") {
+                if (cosmetic === "star_map" && starMapLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    lightbox.expose(local.x / fleshArt.width, local.y / fleshArt.height)
+                    starMapLoader.item.strike(local.x / fleshArt.width, local.y / fleshArt.height)
                 }
-                if (cosmetic === "firefly_jar") {
-                    const point = fireflyJar.mapFromItem(stage, hitX, hitY)
-                    fireflyJar.stir(point.x, point.y)
-                }
-                if (cosmetic === "opal") {
+                if (cosmetic === "deep_blue" && deepBlueLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    opal.strike(local.x / fleshArt.width, local.y / fleshArt.height, hitX, hitY)
+                    deepBlueLoader.item.strike(local.x / fleshArt.width, local.y / fleshArt.height, hitX, hitY)
                 }
-                if (cosmetic === "stained_glass") {
+                if (cosmetic === "aurora_ribbon" && auroraLoader.item) {
+                    const local = auroraLoader.item.mapFromItem(stage, hitX, hitY)
+                    auroraLoader.item.strike(local.x, local.y)
+                }
+                if (cosmetic === "sundial" && sundialLoader.item) sundialLoader.item.advance()
+                if (cosmetic === "prism_rain" && prismRainLoader.item) prismRainLoader.item.strike(hitX, hitY)
+                if (cosmetic === "lightbox" && lightboxLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    stainedGlass.strike(local.x / fleshArt.width, local.y / fleshArt.height)
+                    lightboxLoader.item.expose(local.x / fleshArt.width, local.y / fleshArt.height)
                 }
-                if (cosmetic === "sandcastle") {
+                if (cosmetic === "firefly_jar" && fireflyJarLoader.item) {
+                    const point = fireflyJarLoader.item.mapFromItem(stage, hitX, hitY)
+                    fireflyJarLoader.item.stir(point.x, point.y)
+                }
+                if (cosmetic === "opal" && opalLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    sandcastle.crumble(local.x / fleshArt.width)
+                    opalLoader.item.strike(local.x / fleshArt.width, local.y / fleshArt.height, hitX, hitY)
                 }
-                if (cosmetic === "shadow_twin") {
+                if (cosmetic === "stained_glass" && stainedGlassLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    shadowTwinArt.react(local.x / fleshArt.width, local.y / fleshArt.height)
+                    stainedGlassLoader.item.strike(local.x / fleshArt.width, local.y / fleshArt.height)
                 }
-                if (cosmetic === "liquid_metal") {
+                if (cosmetic === "sandcastle" && sandcastleLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    liquidMetalMotion.strike(local.x / fleshArt.width, local.y / fleshArt.height)
+                    sandcastleLoader.item.crumble(local.x / fleshArt.width)
                 }
-                if (cosmetic === "zero_gravity") {
+                if (cosmetic === "shadow_twin" && shadowTwinLoader.item) {
                     const local = fleshArt.mapFromItem(stage, hitX, hitY)
-                    zeroGravity.kick(local.x / fleshArt.width, local.y / fleshArt.height, hitX, hitY)
+                    shadowTwinLoader.item.react(local.x / fleshArt.width, local.y / fleshArt.height)
                 }
-                if (cosmetic === "clockwork") clockworkArt.advance()
+                if (cosmetic === "liquid_metal" && liquidMetalMotionLoader.item) {
+                    const local = fleshArt.mapFromItem(stage, hitX, hitY)
+                    liquidMetalMotionLoader.item.strike(local.x / fleshArt.width, local.y / fleshArt.height)
+                }
+                if (cosmetic === "zero_gravity" && zeroGravityLoader.item) {
+                    const local = fleshArt.mapFromItem(stage, hitX, hitY)
+                    zeroGravityLoader.item.kick(local.x / fleshArt.width, local.y / fleshArt.height, hitX, hitY)
+                }
+                if (cosmetic === "clockwork" && clockworkLoader.item) clockworkLoader.item.advance()
                 if (cosmetic === "cat") game.playEffectSound("cat")
                 if (cosmetic === "mint") {
                     mintShake.restart()
@@ -270,7 +270,7 @@ ColumnLayout {
                         if (leaf) leaf.launch(origin.x, origin.y, source[2])
                     }
                 }
-                uncommonArt.react()
+                if (uncommonArtLoader.item) uncommonArtLoader.item.react()
                 if (cosmetic === "price_tag") {
                     tagVelocity = Math.max(-9, Math.min(9, tagVelocity + (Math.random() < 0.5 ? -5 : 5)))
                     tagMotion.start()
@@ -299,16 +299,17 @@ ColumnLayout {
                 if (outcome && outcome.gain > 0) {
                     const label = formatGain(outcome.gain)
                     const tint = outcome.critical ? "#ffdf79" : "#ffffff"
-                    if (cosmetic === "event_horizon")
-                        eventHorizon.showGain(hitX, hitY - 24, label, tint, outcome.critical)
+                    if (cosmetic === "event_horizon" && eventHorizonLoader.item)
+                        eventHorizonLoader.item.showGain(hitX, hitY - 24, label, tint, outcome.critical)
                     else
                         popup(hitX, hitY - 24, label, tint, outcome.critical)
                 }
                 if (cosmetic === "fishbowl" || cosmetic === "zero_gravity" || cosmetic === "event_horizon"
                         || cosmetic === "deep_blue" || cosmetic === "tidal_planet" || cosmetic === "snow_globe"
                         || cosmetic === "lava_lamp") return
-                const magneticPoint = cosmetic === "magnet"
-                    ? magnetArt.mapToItem(stage, magnetArt.width * 0.72, magnetArt.height * 0.32) : null
+                const magnetItem = magnetArtLoader.item
+                const magneticPoint = cosmetic === "magnet" && magnetItem
+                    ? magnetItem.mapToItem(stage, magnetItem.width * 0.72, magnetItem.height * 0.32) : null
                 for (let i = 0; i < 5; ++i) {
                     const particle = flecks.itemAt(particleCursor)
                     particleCursor = (particleCursor + 1) % flecks.count
@@ -319,15 +320,15 @@ ColumnLayout {
                                     magneticPoint ? magneticPoint.x - hitX + (Math.random() - 0.5) * 18 : Math.cos(angle) * distance,
                                     magneticPoint ? magneticPoint.y - hitY + (Math.random() - 0.5) * 18 : Math.sin(angle) * distance - 16)
                 }
-                if (cosmetic === "gold") {
-                    goldCoinPile.launch(hitX, hitY, outcome.streakFill)
+                if (cosmetic === "gold" && goldCoinPileLoader.item) {
+                    goldCoinPileLoader.item.launch(hitX, hitY, outcome.streakFill)
                     return
                 }
                 for (let i = 0; i < 2; ++i) {
                     const drop = droplets.itemAt(dropletCursor)
                     dropletCursor = (dropletCursor + 1) % droplets.count
                     if (drop) drop.launch(hitX + (Math.random() - 0.5) * 12, hitY,
-                        cosmetic === "sandcastle" ? height - sandStreak.rise
+                        cosmetic === "sandcastle" && sandStreakLoader.item ? height - sandStreakLoader.item.rise
                         : height * (1 - 0.84 * Math.min(1, (streak.fill || 0) / 100)))
                 }
             }
@@ -368,42 +369,63 @@ ColumnLayout {
                     NumberAnimation { target: stage; property: "magnetSwing"; to: 0; duration: 260; easing.type: Easing.OutBack }
                 }
             }
-            SunlightArt {
-                id: sunlight
+            Loader {
+                id: sunlightLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "sunlight"
-                sparkLayer: sunlightSparks
+                active: stage.cosmetic === "sunlight"
+                sourceComponent: SunlightArt {
+                    anchors.fill: parent
+                    visible: true
+                    sparkLayer: sunlightSparks
+                }
             }
-            EventHorizonArt {
-                id: eventHorizon
+            Loader {
+                id: eventHorizonLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "event_horizon"
-                source: pane.live.imageUrl || "../flesh.png"
-                fontFamily: pane.theme.mono
-                fill: visible ? Number(stage.streak.fill || 0) : 0
+                active: stage.cosmetic === "event_horizon"
+                sourceComponent: EventHorizonArt {
+                    anchors.fill: parent
+                    visible: true
+                    source: pane.live.imageUrl || "../flesh.png"
+                    fontFamily: pane.theme.mono
+                    fill: Number(stage.streak.fill || 0)
+                }
             }
-            StarMapArt {
-                id: starMap
+            Loader {
+                id: starMapLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "star_map"
-                fill: visible ? Number(stage.streak.fill || 0) : 0
+                active: stage.cosmetic === "star_map"
+                sourceComponent: StarMapArt {
+                    anchors.fill: parent
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                }
             }
-            DeepBlueArt {
-                id: deepBlue
+            Loader {
+                id: deepBlueLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "deep_blue"
-                frontLayer: deepBlueFront
-                fill: visible ? Number(stage.streak.fill || 0) : 0
+                active: stage.cosmetic === "deep_blue"
+                sourceComponent: DeepBlueArt {
+                    anchors.fill: parent
+                    visible: true
+                    frontLayer: deepBlueFront
+                    fill: Number(stage.streak.fill || 0)
+                }
             }
-            TidalPlanetArt {
-                id: tidalPlanet
+            Loader {
+                id: tidalPlanetLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "tidal_planet"
-                fill: visible ? Number(stage.streak.fill || 0) : 0
+                active: stage.cosmetic === "tidal_planet"
+                sourceComponent: TidalPlanetArt {
+                    anchors.fill: parent
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                }
             }
-            StreakLiquid {
+            Loader {
+                id: streakLiquidLoader
                 anchors.fill: parent
-                visible: stage.cosmetic !== "gold" && stage.cosmetic !== "sandcastle"
+                active: stage.cosmetic !== "gold" && stage.cosmetic !== "sandcastle"
                     && stage.cosmetic !== "opal" && stage.cosmetic !== "event_horizon"
                     && stage.cosmetic !== "star_map" && stage.cosmetic !== "aurora_ribbon"
                     && stage.cosmetic !== "deep_blue"
@@ -411,118 +433,176 @@ ColumnLayout {
                     && stage.cosmetic !== "neon_outline"
                     && stage.cosmetic !== "snow_globe"
                     && stage.cosmetic !== "lava_lamp"
-                fill: visible ? Number(stage.streak.fill || 0) : 0
-                mercury: stage.cosmetic === "liquid_metal"
+                sourceComponent: StreakLiquid {
+                    anchors.fill: parent
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                    mercury: stage.cosmetic === "liquid_metal"
+                }
             }
-            OpalStreak {
-                id: opalStreak
+            Loader {
+                id: opalStreakLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "opal"
-                fill: visible ? Number(stage.streak.fill || 0) : 0
+                active: stage.cosmetic === "opal"
+                sourceComponent: OpalStreak {
+                    anchors.fill: parent
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                }
             }
-            MaterialStreak {
-                anchors.fill:parent
-                fill:stage.cosmetic === "neon_outline" ? Number(stage.streak.fill||0) : 0
-                time:neonOutline.time
-                energy:neonOutline.energy
+            Loader {
+                id: neonStreakLoader
+                anchors.fill: parent
+                active: stage.cosmetic === "neon_outline"
+                sourceComponent: MaterialStreak {
+                    anchors.fill: parent
+                    fill: Number(stage.streak.fill || 0)
+                    time: neonOutlineLoader.item ? neonOutlineLoader.item.time : 0
+                    energy: neonOutlineLoader.item ? neonOutlineLoader.item.energy : 0
+                }
             }
-            MaterialStreak {
-                anchors.fill:parent;material:2
-                fill:stage.cosmetic === "lava_lamp" ? Number(stage.streak.fill||0) : 0
-                time:lavaLamp.time;energy:lavaLamp.energy
+            Loader {
+                id: lavaStreakLoader
+                anchors.fill: parent
+                active: stage.cosmetic === "lava_lamp"
+                sourceComponent: MaterialStreak {
+                    anchors.fill: parent
+                    material: 2
+                    fill: Number(stage.streak.fill || 0)
+                    time: lavaLampLoader.item ? lavaLampLoader.item.time : 0
+                    energy: lavaLampLoader.item ? lavaLampLoader.item.energy : 0
+                }
             }
             Item {
                 id: auroraPool
                 anchors.fill: parent
             }
-            SandcastleStreak {
-                id: sandStreak
+            Loader {
+                id: sandStreakLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "sandcastle"
-                fill: visible ? Number(stage.streak.fill || 0) : 0
+                active: stage.cosmetic === "sandcastle"
+                sourceComponent: SandcastleStreak {
+                    anchors.fill: parent
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                }
             }
-            SnowGlobeArt {
-                id:snowGlobe
-                visible:stage.cosmetic === "snow_globe"
-                fill:visible ? Number(stage.streak.fill||0) : 0
-                source:pane.live.imageUrl || "../flesh.png"
-                pixelSize:Math.max(1,Math.floor(Math.min(stage.width/122,stage.height/140)))
-                anchors.centerIn:parent
+            Loader {
+                id: snowGlobeLoader
+                active: stage.cosmetic === "snow_globe"
+                sourceComponent: SnowGlobeArt {
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                    source: pane.live.imageUrl || "../flesh.png"
+                    pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 122, stage.height / 140)))
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round((stage.height - height) / 2)
+                }
             }
-            LavaLampArt {
-                id:lavaLamp
-                visible:stage.cosmetic === "lava_lamp"
-                source:pane.live.imageUrl || "../flesh.png"
-                pixelSize:Math.max(1,Math.floor(Math.min(stage.width/96,stage.height/140)))
-                anchors.centerIn:parent
+            Loader {
+                id: lavaLampLoader
+                active: stage.cosmetic === "lava_lamp"
+                sourceComponent: LavaLampArt {
+                    visible: true
+                    source: pane.live.imageUrl || "../flesh.png"
+                    pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 96, stage.height / 140)))
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round((stage.height - height) / 2)
+                }
             }
-            MarionetteArt {
-                id:marionette
-                visible:stage.cosmetic === "marionette"
-                source:pane.live.imageUrl || "../flesh.png"
-                pixelSize:Math.max(1,Math.floor(Math.min(stage.width/134,stage.height/142)))
-                anchors.centerIn:parent
+            Loader {
+                id: marionetteLoader
+                active: stage.cosmetic === "marionette"
+                sourceComponent: MarionetteArt {
+                    visible: true
+                    source: pane.live.imageUrl || "../flesh.png"
+                    pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 134, stage.height / 142)))
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round((stage.height - height) / 2)
+                }
             }
-            StainedGlassArt {
-                id: stainedGlass
+            Loader {
+                id: stainedGlassLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "stained_glass"
-                flesh: fleshArt
-                bodyAngle: fleshImpulse.rotation * Math.PI / 180
-                bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
-                                        fleshImpulse.scale * compression.yScale)
+                active: stage.cosmetic === "stained_glass"
+                sourceComponent: StainedGlassArt {
+                    visible: true
+                    flesh: fleshArt
+                    bodyAngle: fleshImpulse.rotation * Math.PI / 180
+                    bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
+                                            fleshImpulse.scale * compression.yScale)
+                }
             }
-            SundialArt {
-                id: sundial
-                visible: stage.cosmetic === "sundial"
-                anchors.centerIn: parent
-                width: Math.max(1, Math.min(stage.width - 4, stage.height - 4))
-                height: width
-                flesh: fleshArt
-                bodyAngle: fleshImpulse.rotation * Math.PI / 180
-                bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
-                                        fleshImpulse.scale * compression.yScale)
+            Loader {
+                id: sundialLoader
+                active: stage.cosmetic === "sundial"
+                sourceComponent: SundialArt {
+                    visible: true
+                    width: Math.max(1, Math.min(stage.width - 4, stage.height - 4))
+                    height: width
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round((stage.height - height) / 2)
+                    flesh: fleshArt
+                    bodyAngle: fleshImpulse.rotation * Math.PI / 180
+                    bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
+                                            fleshImpulse.scale * compression.yScale)
+                }
             }
-            PrismRainArt {
-                id: prismRain
+            Loader {
+                id: prismRainLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "prism_rain"
-                frontLayer: prismRainFront
+                active: stage.cosmetic === "prism_rain"
+                sourceComponent: PrismRainArt {
+                    visible: true
+                    frontLayer: prismRainFront
+                }
             }
-            LightboxArt {
-                id: lightbox
-                visible: stage.cosmetic === "lightbox"
-                pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 124, stage.height / 140)))
-                x: Math.round((stage.width - width) / 2)
-                y: Math.round((stage.height - height) / 2)
-                flesh: fleshArt
-                frontLayer: lightboxFront
-                bodyAngle: fleshImpulse.rotation * Math.PI / 180
-                bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
-                                        fleshImpulse.scale * compression.yScale)
+            Loader {
+                id: lightboxLoader
+                active: stage.cosmetic === "lightbox"
+                sourceComponent: LightboxArt {
+                    visible: true
+                    pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 124, stage.height / 140)))
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round((stage.height - height) / 2)
+                    flesh: fleshArt
+                    frontLayer: lightboxFront
+                    bodyAngle: fleshImpulse.rotation * Math.PI / 180
+                    bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
+                                            fleshImpulse.scale * compression.yScale)
+                }
             }
-            FireflyJarArt {
-                id: fireflyJar
-                visible: stage.cosmetic === "firefly_jar"
-                pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 122, stage.height / 142)))
-                x: Math.round((stage.width - width) / 2)
-                y: Math.round((stage.height - height) / 2)
-                frontLayer: fireflyJarFront
+            Loader {
+                id: fireflyJarLoader
+                active: stage.cosmetic === "firefly_jar"
+                sourceComponent: FireflyJarArt {
+                    visible: true
+                    pixelSize: Math.max(1, Math.floor(Math.min(stage.width / 122, stage.height / 142)))
+                    x: Math.round((stage.width - width) / 2)
+                    y: Math.round((stage.height - height) / 2)
+                    frontLayer: fireflyJarFront
+                }
             }
-            OpalArt {
-                id: opal
-                visible: stage.cosmetic === "opal"
+            Loader {
+                id: opalLoader
                 anchors.fill: parent
-                frontLayer: opalGlints
+                active: stage.cosmetic === "opal"
+                sourceComponent: OpalArt {
+                    visible: true
+                    frontLayer: opalGlints
+                }
             }
-            GoldCoinPile {
-                id: goldCoinPile
+            Loader {
+                id: goldCoinPileLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "gold"
-                fill: Number(stage.streak.fill || 0)
-                saveId: pane.live.saveId || ""
-                flightLayer: goldCoinFlights
-                onCoinLanded: game.playEffectSound("coin")
+                active: stage.cosmetic === "gold"
+                sourceComponent: GoldCoinPile {
+                    visible: true
+                    fill: Number(stage.streak.fill || 0)
+                    saveId: pane.live.saveId || ""
+                    flightLayer: goldCoinFlights
+                    onCoinLanded: game.playEffectSound("coin")
+                }
             }
             Timer {
                 id: wobbleMotion
@@ -579,14 +659,14 @@ ColumnLayout {
                 focusPolicy: Qt.StrongFocus
                 Accessible.name: stage.cosmetic === "event_horizon" ? "Feed the black hole" : "Fetch flesh"
                 function hits(image, hitX, hitY, reflected) {
-                    if (!image.visible) return false
+                    if (!image || !image.visible) return false
                     if (reflected) {
                         const glass = mirrorGlass.mapFromItem(clickTarget, hitX, hitY)
                         if (glass.x < 0 || glass.y < 0 || glass.x >= mirrorGlass.width || glass.y >= mirrorGlass.height)
                             return false
                     }
                     const local = image.mapFromItem(clickTarget, hitX, hitY)
-                    if (image === clockworkArt)
+                    if (image === clockworkLoader.item)
                         return game.isClockworkHit(local.x, local.y, image.width, image.height)
                     let paintedX = local.x - (image.width - image.paintedWidth) / 2
                     let paintedY = local.y - (image.height - image.paintedHeight) / 2
@@ -606,27 +686,29 @@ ColumnLayout {
                     return game.isFleshHit(reflected ? image.paintedWidth - paintedX - 0.01 : paintedX,
                                            paintedY, image.paintedWidth, image.paintedHeight)
                 }
+                function propHit(loader, hitX, hitY) {
+                    const item = loader.item
+                    if (!item) return false
+                    const point = item.mapFromItem(clickTarget, hitX, hitY)
+                    return item.hitTest(point.x, point.y)
+                }
+                function primaryHit(hitX, hitY) {
+                    const c = stage.cosmetic
+                    if (c === "event_horizon") return !!eventHorizonLoader.item && eventHorizonLoader.item.hitTest(hitX, hitY)
+                    if (c === "tidal_planet") return !!tidalPlanetLoader.item && tidalPlanetLoader.item.hitTest(hitX, hitY)
+                    if (c === "snow_globe") return propHit(snowGlobeLoader, hitX, hitY)
+                    if (c === "lava_lamp") return propHit(lavaLampLoader, hitX, hitY)
+                    if (c === "marionette") return propHit(marionetteLoader, hitX, hitY)
+                    if (c === "fishbowl") return bowl.hitTest(hitX, hitY)
+                    const mainArt = c === "clockwork" ? clockworkLoader.item : c === "cat" ? catArt : fleshArt
+                    return hits(mainArt, hitX, hitY, false)
+                        || (c === "blacksmith" && propHit(blacksmithLoader, hitX, hitY))
+                        || (c === "reflection" && hits(mirrorArt, hitX, hitY, true))
+                }
                 function activate(hitX, hitY) {
-                    const horizonHit = stage.cosmetic === "event_horizon" && eventHorizon.hitTest(hitX, hitY)
-                    const planetHit = stage.cosmetic === "tidal_planet" && tidalPlanet.hitTest(hitX, hitY)
-                    const snowPoint=stage.cosmetic === "snow_globe" ? snowGlobe.mapFromItem(clickTarget,hitX,hitY) : null
-                    const lavaPoint=stage.cosmetic === "lava_lamp" ? lavaLamp.mapFromItem(clickTarget,hitX,hitY) : null
-                    const puppetPoint=stage.cosmetic === "marionette" ? marionette.mapFromItem(clickTarget,hitX,hitY) : null
-                    const reflectionHit = stage.cosmetic === "reflection" && hits(mirrorArt, hitX, hitY, true)
-                    const bowlHit = stage.cosmetic === "fishbowl" && bowl.hitTest(hitX, hitY)
-                    const anvilPoint = stage.cosmetic === "blacksmith"
-                        ? blacksmithArt.mapFromItem(clickTarget, hitX, hitY) : null
-                    const anvilHit = anvilPoint && blacksmithArt.hitTest(anvilPoint.x, anvilPoint.y)
-                    const mainArt = stage.cosmetic === "clockwork" ? clockworkArt
-                        : stage.cosmetic === "cat" ? catArt : fleshArt
-                    if (stage.cosmetic === "event_horizon" ? !horizonHit
-                            : stage.cosmetic === "tidal_planet" ? !planetHit
-                            : stage.cosmetic === "snow_globe" ? !snowGlobe.hitTest(snowPoint.x,snowPoint.y)
-                            : stage.cosmetic === "lava_lamp" ? !lavaLamp.hitTest(lavaPoint.x,lavaPoint.y)
-                            : stage.cosmetic === "marionette" ? !marionette.hitTest(puppetPoint.x,puppetPoint.y)
-                            : stage.cosmetic === "fishbowl" ? !bowlHit
-                            : !reflectionHit && !anvilHit && !hits(mainArt, hitX, hitY, false))
+                    if (!primaryHit(hitX, hitY))
                         return
+                    const reflectionHit = stage.cosmetic === "reflection" && hits(mirrorArt, hitX, hitY, true)
                     stage.lastClickX = hitX
                     stage.lastClickY = hitY
                     const outcome = game.click(hitX, hitY)
@@ -634,11 +716,11 @@ ColumnLayout {
                         return
                     stage.react(hitX, hitY, outcome)
                     if (reflectionHit) {
-                        glassCracks.strike(hitX, hitY)
+                        if (glassCracksLoader.item) glassCracksLoader.item.strike(hitX, hitY)
                         game.playEffectSound("glass")
                     }
                     if (stage.cosmetic === "pixel_tv") {
-                        tvCracks.strike(hitX, hitY)
+                        if (tvCracksLoader.item) tvCracksLoader.item.strike(hitX, hitY)
                         game.playEffectSound("glass")
                     }
                 }
@@ -646,30 +728,9 @@ ColumnLayout {
                 MouseArea {
                     id: clickSurface
                     anchors.fill: parent
-                    hoverEnabled: true
+                    hoverEnabled: Qt.platform.os !== "android"
                     onPressed: function(mouse) {
-                        const mainArt = stage.cosmetic === "clockwork" ? clockworkArt
-                            : stage.cosmetic === "cat" ? catArt : fleshArt
-                        const anvilPoint = stage.cosmetic === "blacksmith"
-                            ? blacksmithArt.mapFromItem(clickTarget, mouse.x, mouse.y) : null
-                        const snowPoint=stage.cosmetic === "snow_globe" ? snowGlobe.mapFromItem(clickTarget,mouse.x,mouse.y) : null
-                        const lavaPoint=stage.cosmetic === "lava_lamp" ? lavaLamp.mapFromItem(clickTarget,mouse.x,mouse.y) : null
-                        const puppetPoint=stage.cosmetic === "marionette" ? marionette.mapFromItem(clickTarget,mouse.x,mouse.y) : null
-                        clickTarget.fleshPressed = stage.cosmetic === "event_horizon"
-                            ? eventHorizon.hitTest(mouse.x, mouse.y)
-                            : stage.cosmetic === "tidal_planet"
-                            ? tidalPlanet.hitTest(mouse.x, mouse.y)
-                            : stage.cosmetic === "snow_globe"
-                            ? snowGlobe.hitTest(snowPoint.x,snowPoint.y)
-                            : stage.cosmetic === "lava_lamp"
-                            ? lavaLamp.hitTest(lavaPoint.x,lavaPoint.y)
-                            : stage.cosmetic === "marionette"
-                            ? marionette.hitTest(puppetPoint.x,puppetPoint.y)
-                            : stage.cosmetic === "fishbowl"
-                            ? bowl.hitTest(mouse.x, mouse.y)
-                            : clickTarget.hits(mainArt, mouse.x, mouse.y, false)
-                                || (anvilPoint && blacksmithArt.hitTest(anvilPoint.x, anvilPoint.y))
-                                || (stage.cosmetic === "reflection" && clickTarget.hits(mirrorArt, mouse.x, mouse.y, true))
+                        clickTarget.fleshPressed = clickTarget.primaryHit(mouse.x, mouse.y)
                     }
                     onReleased: clickTarget.fleshPressed = false
                     onCanceled: clickTarget.fleshPressed = false
@@ -696,20 +757,23 @@ ColumnLayout {
                         y: Math.round((parent.height - height) / 2)
                         Image {
                             anchors.fill: parent
-                            source: "../assets/skins/pixel-tv-back.png"
+                            source: tvBody.visible ? "../assets/skins/pixel-tv-back.png" : ""
                             smooth: false
                             mipmap: false
                         }
                     }
-                    SlotMachineArt {
-                        id: slotMachineArt
-                        objectName: "slotMachineArt"
-                        visible: stage.cosmetic === "slot_machine"
-                        pixelScale: Math.max(1, Math.floor(Math.min(parent.width / 120, parent.height / 160)))
-                        width: 120 * pixelScale
-                        height: 160 * pixelScale
-                        x: Math.round((parent.width - width) / 2)
-                        y: Math.round((parent.height - height) / 2)
+                    Loader {
+                        id: slotMachineLoader
+                        active: stage.cosmetic === "slot_machine"
+                        sourceComponent: SlotMachineArt {
+                            objectName: "slotMachineArt"
+                            visible: true
+                            pixelScale: Math.max(1, Math.floor(Math.min(fleshSpin.width / 120, fleshSpin.height / 160)))
+                            width: 120 * pixelScale
+                            height: 160 * pixelScale
+                            x: Math.round((fleshSpin.width - width) / 2)
+                            y: Math.round((fleshSpin.height - height) / 2)
+                        }
                     }
                     Image {
                         id: mirrorFrame
@@ -723,7 +787,7 @@ ColumnLayout {
                         height: 64 * pixel
                         x: Math.round((parent.width - width) / 2)
                         y: Math.max(2, Math.round((parent.height - height - gap - fleshSize) / 2))
-                        source: "../assets/skins/reflection-mirror.png"
+                        source: visible ? "../assets/skins/reflection-mirror.png" : ""
                         smooth: false
                         Item {
                             id: mirrorGlass
@@ -767,9 +831,9 @@ ColumnLayout {
                             [68, 102], [70, 108], [70, 116], [30, 116],
                             [30, 108], [32, 102], [18, 88], [12, 74],
                             [12, 42], [14, 34], [22, 24], [26, 18]]
-                        width: Math.floor(Math.min(parent.width * 0.93,
-                            parent.height * 0.78 * 124 / 120) / 4) * 4
-                        height: width * 120 / 124
+                        width: visible ? Math.floor(Math.min(parent.width * 0.93,
+                            parent.height * 0.78 * 124 / 120) / 4) * 4 : 1
+                        height: visible ? width * 120 / 124 : 1
                         x: (parent.width - width) / 2
                         y: (parent.height - height) / 2
                         function widenedX(x) { return 62 + Math.round((x - 50) * 0.7) * 2 }
@@ -835,7 +899,7 @@ ColumnLayout {
                         }
                     }
                     Repeater {
-                        model: 7
+                        model: stage.cosmetic === "fishbowl" ? 7 : 0
                         delegate: Image {
                             id: bubble
                             visible: stage.cosmetic === "fishbowl"
@@ -859,40 +923,50 @@ ColumnLayout {
                         }
                     }
                     Item {
+                        id: fleshLayerContainer
                         anchors.fill: parent
-                        HologramArt {
-                            id: hologramArt
-                            objectName: "hologramArt"
+                        Loader {
+                            id: hologramLoader
                             anchors.fill: parent
-                            visible: stage.cosmetic === "hologram"
-                            pixelScale: stage.commonPixelScale
-                            fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                            fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                            fleshWidth: fleshArt.paintedWidth
-                            fleshHeight: fleshArt.paintedHeight
+                            active: stage.cosmetic === "hologram"
+                            sourceComponent: HologramArt {
+                                objectName: "hologramArt"
+                                visible: true
+                                pixelScale: stage.commonPixelScale
+                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                fleshWidth: fleshArt.paintedWidth
+                                fleshHeight: fleshArt.paintedHeight
+                            }
                         }
-                        SandcastleArt {
-                            id: sandcastle
-                            visible: stage.cosmetic === "sandcastle"
-                            pixelSize: Math.max(1, Math.floor(Math.min(parent.width / 132, parent.height / 124)))
-                            width: 132 * pixelSize
-                            height: 124 * pixelSize
-                            x: Math.round((parent.width - width) / 2)
-                            y: Math.floor((parent.height - height) / 2)
+                        Loader {
+                            id: sandcastleLoader
+                            active: stage.cosmetic === "sandcastle"
+                            sourceComponent: SandcastleArt {
+                                visible: true
+                                pixelSize: Math.max(1, Math.floor(Math.min(fleshLayerContainer.width / 132, fleshLayerContainer.height / 124)))
+                                width: 132 * pixelSize
+                                height: 124 * pixelSize
+                                x: Math.round((fleshLayerContainer.width - width) / 2)
+                                y: Math.floor((fleshLayerContainer.height - height) / 2)
+                            }
                         }
-                        TemporalEchoArt {
-                            id: temporalEcho
+                        Loader {
+                            id: temporalEchoLoader
                             anchors.fill: parent
-                            visible: stage.cosmetic === "temporal_echo"
-                            source: pane.live.fleshCopyUrl || ""
-                            flesh: fleshArt
-                            flashLayer: temporalEchoFlashes
-                            liveAngle: fleshImpulse.rotation
-                            liveScale: fleshImpulse.scale
-                            liveScaleX: compression.xScale
-                            liveScaleY: compression.yScale
-                            clickMotionMs: Number(pane.preferences.squish_ms || 100)
-                            saveId: pane.live.saveId || ""
+                            active: stage.cosmetic === "temporal_echo"
+                            sourceComponent: TemporalEchoArt {
+                                visible: true
+                                source: pane.live.fleshCopyUrl || ""
+                                flesh: fleshArt
+                                flashLayer: temporalEchoFlashes
+                                liveAngle: fleshImpulse.rotation
+                                liveScale: fleshImpulse.scale
+                                liveScaleX: compression.xScale
+                                liveScaleY: compression.yScale
+                                clickMotionMs: Number(pane.preferences.squish_ms || 100)
+                                saveId: pane.live.saveId || ""
+                            }
                         }
                         Item {
                             id: fleshImpulse
@@ -914,141 +988,167 @@ ColumnLayout {
                                 xScale: 1
                                 yScale: 1
                             }
-                            ShadowTwinArt {
-                                id: shadowTwinArt
+                            Loader {
+                                id: shadowTwinLoader
                                 anchors.fill: parent
-                                visible: stage.cosmetic === "shadow_twin"
-                                source: pane.live.fleshCopyUrl || ""
-                                fleshLeft: fleshArt.x
-                                fleshTop: fleshArt.y
-                                fleshWidth: fleshArt.width
-                                fleshHeight: fleshArt.height
+                                active: stage.cosmetic === "shadow_twin"
+                                sourceComponent: ShadowTwinArt {
+                                    visible: true
+                                    source: pane.live.fleshCopyUrl || ""
+                                    fleshLeft: fleshArt.x
+                                    fleshTop: fleshArt.y
+                                    fleshWidth: fleshArt.width
+                                    fleshHeight: fleshArt.height
+                                }
                             }
-                            Item {
-                                id: smokeField
-                                visible: stage.cosmetic === "smoke"
+                            Loader {
+                                id: smokeFieldLoader
                                 anchors.fill: parent
-                                readonly property real fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                                readonly property real fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                                onVisibleChanged: {
-                                    if (!visible) for (let i = 0; i < smokePuffs.count; ++i) {
-                                        const puff = smokePuffs.itemAt(i)
-                                        if (puff) puff.life = 1
+                                active: stage.cosmetic === "smoke"
+                                sourceComponent: Item {
+                                    id: smokeField
+                                    anchors.fill: parent
+                                    readonly property real fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                    readonly property real fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                    Repeater {
+                                        id: smokePuffs
+                                        model: 7
+                                        delegate: Image {
+                                            id: puff
+                                            readonly property int slot: index
+                                            property real life: 1
+                                            property real startX: 0
+                                            property real startY: 0
+                                            property real drift: 0
+                                            readonly property int frame: Math.min(5, Math.floor(life * 6))
+                                            source: "../assets/skins/smoke-puff-" + frame + ".png"
+                                            width: 24 * stage.commonPixelScale
+                                            height: width
+                                            x: Math.round(startX + drift * life - width / 2)
+                                            y: Math.round(startY - life * fleshArt.paintedHeight * 0.24 - height / 2)
+                                            opacity: life < 0.16 ? life / 0.16 * 0.42 : (1 - life) / 0.84 * 0.42
+                                            smooth: false
+                                            mipmap: false
+                                            function launch() {
+                                                const left = slot % 2 === 0
+                                                startX = Math.round(smokeField.fleshLeft + fleshArt.paintedWidth
+                                                    * (left ? 0.08 : 0.88) + (Math.random() - 0.5) * 12)
+                                                startY = Math.round(smokeField.fleshTop + fleshArt.paintedHeight
+                                                    * (0.40 + Math.random() * 0.28))
+                                                drift = (left ? -1 : 1) * (8 + Math.random() * 14) * stage.commonPixelScale
+                                                life = 0
+                                            }
+                                            SequentialAnimation {
+                                                running: stage.cosmetic === "smoke"
+                                                loops: Animation.Infinite
+                                                PauseAnimation { duration: puff.slot * 250 }
+                                                ScriptAction { script: puff.launch() }
+                                                NumberAnimation { target: puff; property: "life"; from: 0; to: 1; duration: 2800 + puff.slot * 100 }
+                                            }
+                                        }
                                     }
                                 }
-                                Repeater {
-                                    id: smokePuffs
-                                    model: 7
-                                    delegate: Image {
-                                        id: puff
-                                        readonly property int slot: index
-                                        property real life: 1
-                                        property real startX: 0
-                                        property real startY: 0
-                                        property real drift: 0
-                                        readonly property int frame: Math.min(5, Math.floor(life * 6))
-                                        source: "../assets/skins/smoke-puff-" + frame + ".png"
-                                        width: 24 * stage.commonPixelScale
-                                        height: width
-                                        x: Math.round(startX + drift * life - width / 2)
-                                        y: Math.round(startY - life * fleshArt.paintedHeight * 0.24 - height / 2)
-                                        opacity: life < 0.16 ? life / 0.16 * 0.42 : (1 - life) / 0.84 * 0.42
-                                        smooth: false
-                                        mipmap: false
-                                        function launch() {
-                                            const left = slot % 2 === 0
-                                            startX = Math.round(smokeField.fleshLeft + fleshArt.paintedWidth
-                                                * (left ? 0.08 : 0.88) + (Math.random() - 0.5) * 12)
-                                            startY = Math.round(smokeField.fleshTop + fleshArt.paintedHeight
-                                                * (0.40 + Math.random() * 0.28))
-                                            drift = (left ? -1 : 1) * (8 + Math.random() * 14) * stage.commonPixelScale
-                                            life = 0
-                                        }
-                                        SequentialAnimation {
-                                            running: stage.cosmetic === "smoke"
-                                            loops: Animation.Infinite
-                                            PauseAnimation { duration: puff.slot * 250 }
-                                            ScriptAction { script: puff.launch() }
-                                            NumberAnimation { target: puff; property: "life"; from: 0; to: 1; duration: 2800 + puff.slot * 100 }
-                                        }
+                            }
+                            Loader {
+                                id: skyArtLoader
+                                anchors.fill: parent
+                                active: stage.cosmetic === "sky"
+                                sourceComponent: SkyArt {
+                                    objectName: "skyArt"
+                                    visible: true
+                                    pixelScale: stage.commonPixelScale
+                                    fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                    fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2 - stage.skyLift
+                                    fleshWidth: fleshArt.paintedWidth
+                                    fleshHeight: fleshArt.paintedHeight
+                                }
+                            }
+                            Loader {
+                                id: violetGlowLoader
+                                active: stage.cosmetic === "violet"
+                                sourceComponent: Image {
+                                    source: fleshArt.source
+                                    sourceSize: Qt.platform.os === "android" ? Qt.size(512, 512) : undefined
+                                    x: fleshArt.x; y: fleshArt.y
+                                    width: fleshArt.width; height: fleshArt.height
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: false
+                                    layer.enabled: true
+                                    layer.effect: ShaderEffect {
+                                        fragmentShader: "shaders/confusion-glow.frag.qsb"
+                                        property var source
+                                        property real phase: stage.confusionPhase
+                                        property real texelX: 1 / Math.max(1, fleshArt.width)
+                                        property real texelY: 1 / Math.max(1, fleshArt.height)
                                     }
                                 }
                             }
-                            SkyArt {
-                                id: skyArt
-                                objectName: "skyArt"
+                            Loader {
+                                id: cometLoader
                                 anchors.fill: parent
-                                visible: stage.cosmetic === "sky"
-                                pixelScale: stage.commonPixelScale
-                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2 - stage.skyLift
-                                fleshWidth: fleshArt.paintedWidth
-                                fleshHeight: fleshArt.paintedHeight
-                            }
-                            Image {
-                                visible: stage.cosmetic === "violet"
-                                source: fleshArt.source
-                                x: fleshArt.x; y: fleshArt.y
-                                width: fleshArt.width; height: fleshArt.height
-                                fillMode: Image.PreserveAspectFit
-                                smooth: false
-                                layer.enabled: visible
-                                layer.effect: ShaderEffect {
-                                    fragmentShader: "shaders/confusion-glow.frag.qsb"
-                                    property var source
-                                    property real phase: stage.confusionPhase
-                                    property real texelX: 1 / Math.max(1, fleshArt.width)
-                                    property real texelY: 1 / Math.max(1, fleshArt.height)
+                                active: stage.cosmetic === "comet"
+                                sourceComponent: CometArt {
+                                    objectName: "cometArt"
+                                    visible: true
+                                    fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                    fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                    fleshWidth: fleshArt.paintedWidth
+                                    fleshHeight: fleshArt.paintedHeight
                                 }
                             }
-                            CometArt {
-                                id: cometArt
-                                objectName: "cometArt"
-                                anchors.fill: parent
-                                visible: stage.cosmetic === "comet"
-                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                                fleshWidth: fleshArt.paintedWidth
-                                fleshHeight: fleshArt.paintedHeight
-                            }
-                            Image {
-                                visible: stage.cosmetic === "comet"
-                                source: fleshArt.source
-                                x: fleshArt.x; y: fleshArt.y
-                                width: fleshArt.width; height: fleshArt.height
-                                fillMode: Image.PreserveAspectFit
-                                smooth: false
-                                layer.enabled: visible
-                                layer.effect: ShaderEffect {
-                                    fragmentShader: "shaders/comet-glow.frag.qsb"
-                                    property var source
-                                    property real strength: 0.45 + cometArt.glowLevel * 0.95
-                                    property real outline: cometArt.glowLevel * 0.65
-                                    property real texelX: 1 / Math.max(1, fleshArt.width)
-                                    property real texelY: 1 / Math.max(1, fleshArt.height)
+                            Loader {
+                                id: cometGlowLoader
+                                active: stage.cosmetic === "comet"
+                                sourceComponent: Image {
+                                    readonly property var art: cometLoader.item
+                                    source: fleshArt.source
+                                    sourceSize: Qt.platform.os === "android" ? Qt.size(512, 512) : undefined
+                                    x: fleshArt.x; y: fleshArt.y
+                                    width: fleshArt.width; height: fleshArt.height
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: false
+                                    layer.enabled: true
+                                    layer.effect: ShaderEffect {
+                                        fragmentShader: "shaders/comet-glow.frag.qsb"
+                                        property var source
+                                        property real strength: 0.45 + (art ? art.glowLevel : 0) * 0.95
+                                        property real outline: (art ? art.glowLevel : 0) * 0.65
+                                        property real texelX: 1 / Math.max(1, fleshArt.width)
+                                        property real texelY: 1 / Math.max(1, fleshArt.height)
+                                    }
                                 }
                             }
-                            Image {
-                                visible: stage.cosmetic === "rose"
-                                source: "../assets/skins/rose-vine-back.png"
-                                x: roseArt.x; y: roseArt.y
-                                width: roseArt.width; height: roseArt.height
-                                smooth: false
+                            Loader {
+                                id: roseBackLoader
+                                active: stage.cosmetic === "rose"
+                                sourceComponent: Image {
+                                    readonly property var rArt: roseArtLoader.item
+                                    source: "../assets/skins/rose-vine-back.png"
+                                    x: rArt ? rArt.x : 0; y: rArt ? rArt.y : 0
+                                    width: rArt ? rArt.width : 0; height: rArt ? rArt.height : 0
+                                    smooth: false
+                                }
                             }
-                            AuroraRibbonArt {
-                                id: aurora
+                            Loader {
+                                id: auroraLoader
                                 anchors.fill: parent
-                                visible: stage.cosmetic === "aurora_ribbon"
-                                flesh: fleshArt
-                                frontLayer: auroraFront
-                                poolLayer: auroraPool
-                                fill: visible ? Number(stage.streak.fill || 0) : 0
+                                active: stage.cosmetic === "aurora_ribbon"
+                                sourceComponent: AuroraRibbonArt {
+                                    visible: true
+                                    flesh: fleshArt
+                                    frontLayer: auroraFront
+                                    poolLayer: auroraPool
+                                    fill: Number(stage.streak.fill || 0)
+                                }
                             }
-                            NeonOutlineArt {
-                                id:neonOutline
-                                anchors.fill:parent
-                                visible:stage.cosmetic === "neon_outline"
-                                flesh:fleshArt
+                            Loader {
+                                id: neonOutlineLoader
+                                anchors.fill: parent
+                                active: stage.cosmetic === "neon_outline"
+                                sourceComponent: NeonOutlineArt {
+                                    visible: true
+                                    flesh: fleshArt
+                                }
                             }
                             Image {
                                 id: fleshArt
@@ -1069,34 +1169,34 @@ ColumnLayout {
                                     && stage.cosmetic !== "marionette"
                                 width: stage.cosmetic === "pixel_tv" ? tvBody.width * 0.9
                                     : stage.cosmetic === "fishbowl" ? bowl.width * 0.56
-                                    : stage.cosmetic === "slot_machine" ? 96 * slotMachineArt.pixelScale
-                                    : stage.cosmetic === "blacksmith" ? 70 * blacksmithArt.pixelScale
+                                    : stage.cosmetic === "slot_machine" ? 96 * (slotMachineLoader.item ? slotMachineLoader.item.pixelScale : 1)
+                                    : stage.cosmetic === "blacksmith" ? 70 * (blacksmithLoader.item ? blacksmithLoader.item.pixelScale : 1)
                                     : stage.cosmetic === "reflection" ? mirrorFrame.fleshSize
                                     : stage.cosmetic === "rose" ? 120 * stage.rosePixelScale
-                                    : stage.cosmetic === "sandcastle" ? 104 * sandcastle.pixelSize
+                                    : stage.cosmetic === "sandcastle" ? 104 * (sandcastleLoader.item ? sandcastleLoader.item.pixelSize : 1)
                                     : stage.cosmetic === "shadow_twin" ? Math.min(parent.width, parent.height) * 0.84
                                     : stage.cosmetic === "temporal_echo" ? Math.min(parent.width, parent.height) * 0.81
                                     : stage.cosmetic === "stained_glass" ? Math.min(parent.width, parent.height) * 0.89
-                                    : stage.cosmetic === "sundial" ? sundial.width * 0.62
+                                    : stage.cosmetic === "sundial" ? (sundialLoader.item ? sundialLoader.item.width * 0.62 : 0)
                                     : stage.cosmetic === "prism_rain" ? Math.min(parent.width, parent.height) * 0.76
-                                    : stage.cosmetic === "lightbox" ? 88 * lightbox.pixelSize
-                                    : stage.cosmetic === "firefly_jar" ? 66 * fireflyJar.pixelSize
+                                    : stage.cosmetic === "lightbox" ? 88 * (lightboxLoader.item ? lightboxLoader.item.pixelSize : 1)
+                                    : stage.cosmetic === "firefly_jar" ? 66 * (fireflyJarLoader.item ? fireflyJarLoader.item.pixelSize : 1)
                                     : stage.cosmetic === "opal" ? Math.min(parent.width, parent.height) * 0.90
                                     : stage.cosmetic === "aurora_ribbon" ? Math.min(parent.width, parent.height) * 0.70
                                     : stage.cosmetic === "deep_blue" ? Math.min(parent.width, parent.height) * 0.84
-                                    : stage.cosmetic === "neon_outline" ? Math.min(parent.width,parent.height)*.82
-                                    : stage.cosmetic === "star_map" ? 112 * Math.max(1,Math.floor(Math.min(parent.width,parent.height)/124))
+                                    : stage.cosmetic === "neon_outline" ? Math.min(parent.width, parent.height) * 0.82
+                                    : stage.cosmetic === "star_map" ? 112 * Math.max(1, Math.floor(Math.min(parent.width, parent.height) / 124))
                                     : stage.cosmetic === "sunlight" && stage.height < 180
                                         ? Math.max(1, Math.min(parent.width, parent.height) - 22)
                                     : stage.cosmetic === "zero_gravity" ? Math.max(1,
-                                        Math.min(parent.width, parent.height - zeroGravity.topMargin) * 0.70)
+                                        Math.min(parent.width, parent.height - (zeroGravityLoader.item ? zeroGravityLoader.item.topMargin : 0)) * 0.70)
                                     : stage.cosmetic === "liquid_metal" ? Math.max(1,
                                         Math.min(parent.width, parent.height) - (parent.height < 180 ? 14 : 0))
                                     : stage.cosmetic === "comet" ? parent.width * 0.62 : parent.width
                                 height: stage.cosmetic === "pixel_tv" ? tvBody.height * 0.8
                                     : stage.cosmetic === "fishbowl" ? bowl.height * 0.5
-                                    : stage.cosmetic === "slot_machine" ? 104 * slotMachineArt.pixelScale
-                                    : stage.cosmetic === "blacksmith" ? 55 * blacksmithArt.pixelScale
+                                    : stage.cosmetic === "slot_machine" ? 104 * (slotMachineLoader.item ? slotMachineLoader.item.pixelScale : 1)
+                                    : stage.cosmetic === "blacksmith" ? 55 * (blacksmithLoader.item ? blacksmithLoader.item.pixelScale : 1)
                                     : stage.cosmetic === "reflection" ? mirrorFrame.fleshSize
                                     : stage.cosmetic === "rose" || stage.cosmetic === "liquid_metal"
                                         || stage.cosmetic === "shadow_twin" || stage.cosmetic === "zero_gravity"
@@ -1113,34 +1213,35 @@ ColumnLayout {
                                         || (stage.cosmetic === "sunlight" && stage.height < 180) ? width
                                     : stage.cosmetic === "comet" ? parent.height * 0.72 : parent.height
                                 x: stage.cosmetic === "pixel_tv" ? tvBody.x + (tvBody.width - width) / 2
-                                    : stage.cosmetic === "slot_machine" ? slotMachineArt.x + 12 * slotMachineArt.pixelScale
-                                    : stage.cosmetic === "blacksmith" ? blacksmithArt.x + 37 * blacksmithArt.pixelScale
-                                    : stage.cosmetic === "sandcastle" ? sandcastle.x + 14 * sandcastle.pixelSize
+                                    : stage.cosmetic === "slot_machine" ? (slotMachineLoader.item ? slotMachineLoader.item.x + 12 * slotMachineLoader.item.pixelScale : 0)
+                                    : stage.cosmetic === "blacksmith" ? (blacksmithLoader.item ? blacksmithLoader.item.x + 37 * blacksmithLoader.item.pixelScale : 0)
+                                    : stage.cosmetic === "sandcastle" ? (sandcastleLoader.item ? sandcastleLoader.item.x + 14 * sandcastleLoader.item.pixelSize : 0)
                                     : (stage.cosmetic === "comet" ? parent.width * 0.35
                                         : (parent.width - width) / 2)
                                         + (stage.cosmetic === "fishbowl" ? fishMotion.offsetX
-                                            : stage.cosmetic === "zero_gravity" ? zeroGravity.offsetX
-                                            : stage.cosmetic === "comet" ? cometArt.kickX : 0)
+                                            : stage.cosmetic === "zero_gravity" ? (zeroGravityLoader.item ? zeroGravityLoader.item.offsetX : 0)
+                                            : stage.cosmetic === "comet" ? (cometLoader.item ? cometLoader.item.kickX : 0) : 0)
                                 y: stage.cosmetic === "reflection" ? mirrorFrame.y + mirrorFrame.height + mirrorFrame.gap
-                                    : stage.cosmetic === "firefly_jar" ? fireflyJar.y + 47 * fireflyJar.pixelSize
-                                    : stage.cosmetic === "lightbox" ? lightbox.y + 15 * lightbox.pixelSize
-                                    : stage.cosmetic === "prism_rain" ? (parent.height - height) / 2 + prismRain.extent * 0.065
-                                    : stage.cosmetic === "sundial" ? sundial.y + sundial.height * 0.42 - height / 2
+                                    : stage.cosmetic === "firefly_jar" ? (fireflyJarLoader.item ? fireflyJarLoader.item.y + 47 * fireflyJarLoader.item.pixelSize : 0)
+                                    : stage.cosmetic === "lightbox" ? (lightboxLoader.item ? lightboxLoader.item.y + 15 * lightboxLoader.item.pixelSize : 0)
+                                    : stage.cosmetic === "prism_rain" ? (parent.height - height) / 2 + (prismRainLoader.item ? prismRainLoader.item.extent * 0.065 : 0)
+                                    : stage.cosmetic === "sundial" ? (sundialLoader.item ? sundialLoader.item.y + sundialLoader.item.height * 0.42 - height / 2 : 0)
                                     : stage.cosmetic === "rose" && parent.height < 180
                                         ? Math.round((parent.height - height) / 2) + Math.min(8, Math.max(0, (parent.height - height) / 2))
                                     : stage.cosmetic === "pixel_tv" ? tvBody.y + (tvBody.height - height) / 2
-                                    : stage.cosmetic === "slot_machine" ? slotMachineArt.y + 10 * slotMachineArt.pixelScale
-                                    : stage.cosmetic === "blacksmith" ? blacksmithArt.y + 5 * blacksmithArt.pixelScale
-                                    : stage.cosmetic === "zero_gravity" ? zeroGravity.centerY - height / 2 + zeroGravity.offsetY
-                                    : stage.cosmetic === "sandcastle" ? sandcastle.y + 5 * sandcastle.pixelSize
+                                    : stage.cosmetic === "slot_machine" ? (slotMachineLoader.item ? slotMachineLoader.item.y + 10 * slotMachineLoader.item.pixelScale : 0)
+                                    : stage.cosmetic === "blacksmith" ? (blacksmithLoader.item ? blacksmithLoader.item.y + 5 * blacksmithLoader.item.pixelScale : 0)
+                                    : stage.cosmetic === "zero_gravity" ? (zeroGravityLoader.item ? zeroGravityLoader.item.centerY - height / 2 + zeroGravityLoader.item.offsetY : 0)
+                                    : stage.cosmetic === "sandcastle" ? (sandcastleLoader.item ? sandcastleLoader.item.y + 5 * sandcastleLoader.item.pixelSize : 0)
                                     : (parent.height - height) / 2 + (stage.cosmetic === "fishbowl" ? fishMotion.offsetY
-                                        : stage.cosmetic === "comet" ? cometArt.kickY + cometArt.ambientY
-                                        : stage.cosmetic === "aurora_ribbon" ? aurora.floatOffset
-                                        : stage.cosmetic === "deep_blue" ? deepBlue.floatOffset : 0)
+                                        : stage.cosmetic === "comet" ? (cometLoader.item ? cometLoader.item.kickY + cometLoader.item.ambientY : 0)
+                                        : stage.cosmetic === "aurora_ribbon" ? (auroraLoader.item ? auroraLoader.item.floatOffset : 0)
+                                        : stage.cosmetic === "deep_blue" ? (deepBlueLoader.item ? deepBlueLoader.item.floatOffset : 0) : 0)
                                         + (stage.cosmetic === "sky" ? stage.skyLift : 0)
                                 rotation: stage.cosmetic === "fishbowl" ? fishMotion.floatAngle
-                                    : stage.cosmetic === "zero_gravity" ? zeroGravity.angle : 0
+                                    : stage.cosmetic === "zero_gravity" ? (zeroGravityLoader.item ? zeroGravityLoader.item.angle : 0) : 0
                                 source: pane.live.imageUrl || "../flesh.png"
+                                sourceSize: Qt.platform.os === "android" ? Qt.size(512, 512) : undefined
                                 fillMode: Image.PreserveAspectFit
                                 smooth: stage.cosmetic === "gold" || stage.cosmetic === "reflection"
                                     || stage.cosmetic === "rose" || stage.cosmetic === "liquid_metal"
@@ -1188,35 +1289,37 @@ ColumnLayout {
                             Component {
                                 id: deepBlueEffect
                                 ShaderEffect {
+                                    readonly property var art: deepBlueLoader.item
                                     fragmentShader: "shaders/deep-blue-flesh.frag.qsb"
                                     property var source
-                                    property var caustics: deepBlue.caustics
-                                    property var normals: deepBlue.normals
-                                    property real time: deepBlue.time
-                                    property real flow: deepBlue.flow
-                                    property real energy: deepBlue.energy
-                                    property vector3d ripple0: deepBlue.ripple0
-                                    property vector3d ripple1: deepBlue.ripple1
-                                    property vector3d ripple2: deepBlue.ripple2
-                                    property vector3d ripple3: deepBlue.ripple3
+                                    property var caustics: art ? art.caustics : null
+                                    property var normals: art ? art.normals : null
+                                    property real time: art ? art.time : 0
+                                    property real flow: art ? art.flow : 0
+                                    property real energy: art ? art.energy : 0
+                                    property vector3d ripple0: art ? art.ripple0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d ripple1: art ? art.ripple1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d ripple2: art ? art.ripple2 : Qt.vector3d(0, 0, 0)
+                                    property vector3d ripple3: art ? art.ripple3 : Qt.vector3d(0, 0, 0)
                                 }
                             }
                             Component {
                                 id: auroraEffect
                                 ShaderEffect {
+                                    readonly property var art: auroraLoader.item
                                     fragmentShader: "shaders/aurora-flesh.frag.qsb"
                                     property var source
                                     property vector2d bodyOrigin: Qt.vector2d(fleshArt.x, fleshArt.y)
                                     property vector2d bodySize: Qt.vector2d(fleshArt.width, fleshArt.height)
-                                    property vector2d center: aurora.center
-                                    property real extent: aurora.extent
-                                    property real time: aurora.time
-                                    property real flow: aurora.flow
-                                    property real energy: aurora.energy
-                                    property vector3d stroke0: aurora.stroke0
-                                    property vector3d stroke1: aurora.stroke1
-                                    property vector3d stroke2: aurora.stroke2
-                                    property vector3d stroke3: aurora.stroke3
+                                    property vector2d center: art ? art.center : Qt.vector2d(0, 0)
+                                    property real extent: art ? art.extent : 1
+                                    property real time: art ? art.time : 0
+                                    property real flow: art ? art.flow : 0
+                                    property real energy: art ? art.energy : 0
+                                    property vector3d stroke0: art ? art.stroke0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke1: art ? art.stroke1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke2: art ? art.stroke2 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke3: art ? art.stroke3 : Qt.vector3d(0, 0, 0)
                                 }
                             }
                             Item {
@@ -1234,24 +1337,26 @@ ColumnLayout {
                             Component {
                                 id: metalEffect
                                 ShaderEffect {
+                                    readonly property var art: liquidMetalMotionLoader.item
                                     fragmentShader: "shaders/liquid-metal.frag.qsb"
                                     property var source
-                                    property vector3d ripple0: liquidMetalMotion.ripple0
-                                    property vector3d ripple1: liquidMetalMotion.ripple1
-                                    property vector3d ripple2: liquidMetalMotion.ripple2
+                                    property vector3d ripple0: art ? art.ripple0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d ripple1: art ? art.ripple1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d ripple2: art ? art.ripple2 : Qt.vector3d(0, 0, 0)
                                 }
                             }
                             Component {
                                 id: sunlightEffect
                                 ShaderEffect {
+                                    readonly property var art: sunlightLoader.item
                                     fragmentShader: "shaders/sunlight-flesh.frag.qsb"
                                     property var source
-                                    property vector2d aim: sunlight.aim
-                                    property real aspect: sunlight.aspect
-                                    property real flash: sunlight.intensity
-                                    property real sweep: sunlight.sweep
-                                    property real sunbreak: sunlight.sunbreak
-                                    property real charge: sunlight.charge
+                                    property vector2d aim: art ? art.aim : Qt.vector2d(0.5, 0.5)
+                                    property real aspect: art ? art.aspect : 1
+                                    property real flash: art ? art.intensity : 0
+                                    property real sweep: art ? art.sweep : 0
+                                    property real sunbreak: art ? art.sunbreak : 0
+                                    property real charge: art ? art.charge : 0
                                     property vector2d artOrigin: Qt.vector2d(fleshArt.x / Math.max(1, stage.width),
                                                                              fleshArt.y / Math.max(1, stage.height))
                                     property vector2d artSize: Qt.vector2d(fleshArt.width / Math.max(1, stage.width),
@@ -1264,51 +1369,55 @@ ColumnLayout {
                             Component {
                                 id: starMapEffect
                                 ShaderEffect {
+                                    readonly property var art: starMapLoader.item
                                     fragmentShader: "shaders/star-map.frag.qsb"
                                     property var source
-                                    property var stars: starMap.stars
-                                    property var halo: starMap.halo
-                                    property var traits: starMap.traits
-                                    property real time: starMap.time
-                                    property real glow: starMap.glow
-                                    property vector3d stroke0: starMap.stroke0
-                                    property vector3d stroke1: starMap.stroke1
-                                    property vector3d stroke2: starMap.stroke2
-                                    property vector3d stroke3: starMap.stroke3
+                                    property var stars: art ? art.stars : null
+                                    property var halo: art ? art.halo : null
+                                    property var traits: art ? art.traits : null
+                                    property real time: art ? art.time : 0
+                                    property real glow: art ? art.glow : 0
+                                    property vector3d stroke0: art ? art.stroke0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke1: art ? art.stroke1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke2: art ? art.stroke2 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke3: art ? art.stroke3 : Qt.vector3d(0, 0, 0)
                                 }
                             }
                             Component {
                                 id: opalEffect
                                 ShaderEffect {
+                                    readonly property var art: opalLoader.item
                                     fragmentShader: "shaders/opal.frag.qsb"
                                     property var source
-                                    property var normals: opal.normals
-                                    property var fire: opal.fire
-                                    property vector2d view: opal.view
+                                    property var normals: art ? art.normals : null
+                                    property var fire: art ? art.fire : null
+                                    property vector2d view: art ? art.view : Qt.vector2d(0, 0)
                                     property real angle: fleshImpulse.rotation * Math.PI / 180
-                                    property vector3d stroke0: opal.stroke0
-                                    property vector3d stroke1: opal.stroke1
-                                    property vector3d stroke2: opal.stroke2
-                                    property vector3d stroke3: opal.stroke3
+                                    property vector3d stroke0: art ? art.stroke0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke1: art ? art.stroke1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke2: art ? art.stroke2 : Qt.vector3d(0, 0, 0)
+                                    property vector3d stroke3: art ? art.stroke3 : Qt.vector3d(0, 0, 0)
                                 }
                             }
                             Component {
                                 id: fireflyJarEffect
                                 ShaderEffect {
+                                    readonly property var art: fireflyJarLoader.item
+                                    readonly property real pSize: art ? Math.max(1, art.pixelSize) : 1
                                     fragmentShader: "shaders/firefly-jar-flesh.frag.qsb"
                                     property var source
-                                    property vector3d lamp0: fireflyJar.lamp0
-                                    property vector3d lamp1: fireflyJar.lamp1
-                                    property vector3d lamp2: fireflyJar.lamp2
-                                    property vector3d lamp3: fireflyJar.lamp3
-                                    property vector3d lamp4: fireflyJar.lamp4
-                                    property vector3d lamp5: fireflyJar.lamp5
-                                    property vector3d lamp6: fireflyJar.lamp6
-                                    property vector3d lamp7: fireflyJar.lamp7
-                                    property vector2d bodyOrigin: Qt.vector2d((fleshArt.x - fireflyJar.x) / fireflyJar.pixelSize,
-                                                                             (fleshArt.y - fireflyJar.y) / fireflyJar.pixelSize)
-                                    property vector2d bodySize: Qt.vector2d(fleshArt.width / fireflyJar.pixelSize,
-                                                                           fleshArt.height / fireflyJar.pixelSize)
+                                    property vector3d lamp0: art ? art.lamp0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp1: art ? art.lamp1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp2: art ? art.lamp2 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp3: art ? art.lamp3 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp4: art ? art.lamp4 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp5: art ? art.lamp5 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp6: art ? art.lamp6 : Qt.vector3d(0, 0, 0)
+                                    property vector3d lamp7: art ? art.lamp7 : Qt.vector3d(0, 0, 0)
+                                    property vector2d bodyOrigin: Qt.vector2d((fleshArt.x - (art ? art.x : 0)) / pSize,
+                                                                             (fleshArt.y - (art ? art.y : 0)) / pSize)
+                                    property vector2d bodySize: Qt.vector2d(fleshArt.width / pSize,
+                                                                           fleshArt.height / pSize)
                                     property vector2d bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
                                                                                 fleshImpulse.scale * compression.yScale)
                                     property real bodyAngle: fleshImpulse.rotation * Math.PI / 180
@@ -1317,23 +1426,25 @@ ColumnLayout {
                             Component {
                                 id: lightboxEffect
                                 ShaderEffect {
+                                    readonly property var art: lightboxLoader.item
                                     fragmentShader: "shaders/lightbox-flesh.frag.qsb"
                                     property var source
-                                    property real exposure: lightbox.exposure
-                                    property real scan: lightbox.scan
-                                    property vector2d hit: lightbox.hit
+                                    property real exposure: art ? art.exposure : 0
+                                    property real scan: art ? art.scan : 0
+                                    property vector2d hit: art ? art.hit : Qt.vector2d(0.5, 0.5)
                                 }
                             }
                             Component {
                                 id: prismRainEffect
                                 ShaderEffect {
+                                    readonly property var art: prismRainLoader.item
                                     fragmentShader: "shaders/prism-rain-flesh.frag.qsb"
                                     property var source
-                                    property vector2d viewport: prismRain.viewport
-                                    property vector2d emitter: prismRain.emitter
-                                    property real extent: prismRain.extent
-                                    property real energy: prismRain.energy
-                                    property real sweep: prismRain.sweep
+                                    property vector2d viewport: art ? art.viewport : Qt.vector2d(1, 1)
+                                    property vector2d emitter: art ? art.emitter : Qt.vector2d(0, 0)
+                                    property real extent: art ? art.extent : 1
+                                    property real energy: art ? art.energy : 0
+                                    property real sweep: art ? art.sweep : 0
                                     property vector2d bodyOrigin: Qt.vector2d(fleshArt.x, fleshArt.y)
                                     property vector2d bodySize: Qt.vector2d(fleshArt.width, fleshArt.height)
                                     property vector2d bodySquish: Qt.vector2d(fleshImpulse.scale * compression.xScale,
@@ -1344,42 +1455,48 @@ ColumnLayout {
                             Component {
                                 id: sundialEffect
                                 ShaderEffect {
+                                    readonly property var art: sundialLoader.item
                                     fragmentShader: "shaders/sundial-flesh.frag.qsb"
                                     property var source
-                                    property real sunAngle: sundial.sunAngle
+                                    property real sunAngle: art ? art.sunAngle : 0
                                 }
                             }
                             Component {
                                 id: stainedGlassEffect
                                 ShaderEffect {
+                                    readonly property var art: stainedGlassLoader.item
                                     fragmentShader: "shaders/stained-glass.frag.qsb"
                                     property var source
-                                    property var panes: stainedGlass.paneMap
-                                    property vector3d pulse0: stainedGlass.pulse0
-                                    property vector3d pulse1: stainedGlass.pulse1
-                                    property vector3d pulse2: stainedGlass.pulse2
+                                    property var panes: art ? art.paneMap : null
+                                    property vector3d pulse0: art ? art.pulse0 : Qt.vector3d(0, 0, 0)
+                                    property vector3d pulse1: art ? art.pulse1 : Qt.vector3d(0, 0, 0)
+                                    property vector3d pulse2: art ? art.pulse2 : Qt.vector3d(0, 0, 0)
                                 }
                             }
-                            LiquidMetalMotion {
-                                id: liquidMetalMotion
-                                visible: stage.cosmetic === "liquid_metal"
+                            Loader {
+                                id: liquidMetalMotionLoader
+                                active: stage.cosmetic === "liquid_metal"
+                                sourceComponent: LiquidMetalMotion { visible: true }
                             }
-                            RoseArt {
-                                id: roseArt
-                                visible: stage.cosmetic === "rose"
-                                x: fleshArt.x; y: fleshArt.y
-                                width: 120 * pixelSize
-                                height: width
-                                pixelSize: stage.rosePixelScale
-                                particleLayer: rosePetalLayer
+                            Loader {
+                                id: roseArtLoader
+                                active: stage.cosmetic === "rose"
+                                sourceComponent: RoseArt {
+                                    visible: true
+                                    x: fleshArt.x; y: fleshArt.y
+                                    width: 120 * pixelSize
+                                    height: width
+                                    pixelSize: stage.rosePixelScale
+                                    particleLayer: rosePetalLayer
+                                }
                             }
                             Image {
                                 id: catArt
                                 objectName: "catArt"
                                 visible: stage.cosmetic === "cat"
                                 anchors.fill: parent
-                                source: game.catMeowPlaying ? "../assets/skins/cat-open.png"
-                                    : "../assets/skins/cat-closed.png"
+                                source: visible ? (game.catMeowPlaying ? "../assets/skins/cat-open.png"
+                                    : "../assets/skins/cat-closed.png") : ""
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
                                 mipmap: true
@@ -1388,7 +1505,7 @@ ColumnLayout {
                                 id: mintPlant
                                 objectName: "mintPlant"
                                 visible: stage.cosmetic === "mint"
-                                source: "../assets/skins/mint-plant.png"
+                                source: visible ? "../assets/skins/mint-plant.png" : ""
                                 width: 56 * stage.commonPixelScale
                                 height: 58 * stage.commonPixelScale
                                 x: Math.round(fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
@@ -1403,31 +1520,36 @@ ColumnLayout {
                                 smooth: false
                                 mipmap: false
                             }
-                            ClockworkArt {
-                                id: clockworkArt
-                                objectName: "clockworkArt"
-                                visible: stage.cosmetic === "clockwork"
-                                width: stage.clockworkSize
-                                height: width
-                                x: (parent.width - width) / 2
-                                y: (parent.height - height) / 2
+                            Loader {
+                                id: clockworkLoader
+                                active: stage.cosmetic === "clockwork"
+                                sourceComponent: ClockworkArt {
+                                    objectName: "clockworkArt"
+                                    visible: true
+                                    width: stage.clockworkSize
+                                    height: width
+                                    x: (fleshImpulse.width - width) / 2
+                                    y: (fleshImpulse.height - height) / 2
+                                }
                             }
-                            Image {
-                                id: magnetArt
-                                visible: stage.cosmetic === "magnet"
-                                source: "../assets/skins/magnet.png"
-                                x: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2 - fleshArt.paintedWidth * 0.01 + stage.magnetPull * 9
-                                y: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2 + fleshArt.paintedHeight * 0.63 - stage.magnetPull * 10
-                                width: fleshArt.paintedWidth * 0.59
-                                height: width
-                                rotation: stage.magnetSwing
-                                smooth: false
-                                mipmap: false
-                                fillMode: Image.PreserveAspectFit
+                            Loader {
+                                id: magnetArtLoader
+                                active: stage.cosmetic === "magnet"
+                                sourceComponent: Image {
+                                    source: "../assets/skins/magnet.png"
+                                    x: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2 - fleshArt.paintedWidth * 0.01 + stage.magnetPull * 9
+                                    y: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2 + fleshArt.paintedHeight * 0.63 - stage.magnetPull * 10
+                                    width: fleshArt.paintedWidth * 0.59
+                                    height: width
+                                    rotation: stage.magnetSwing
+                                    smooth: false
+                                    mipmap: false
+                                    fillMode: Image.PreserveAspectFit
+                                }
                             }
                             Image {
                                 visible: stage.cosmetic === "top_hat"
-                                source: "image://skins/accessory/top_hat"
+                                source: visible ? "image://skins/accessory/top_hat" : ""
                                 x: (parent.width - fleshArt.paintedWidth) / 2 + fleshArt.paintedWidth * 0.31
                                 y: (parent.height - fleshArt.paintedHeight) / 2 - fleshArt.paintedHeight * 0.07
                                 width: fleshArt.paintedWidth * 0.38
@@ -1438,7 +1560,8 @@ ColumnLayout {
                             Image {
                                 id: commonAccessory
                                 visible: ["paper_crown", "price_tag", "sticky_note", "button_badge"].indexOf(stage.cosmetic) >= 0
-                                source: stage.cosmetic === "paper_crown" ? "../assets/skins/paper-crown.png"
+                                source: !visible ? ""
+                                    : stage.cosmetic === "paper_crown" ? "../assets/skins/paper-crown.png"
                                     : stage.cosmetic === "price_tag" ? "../assets/skins/price-tag.png"
                                     : stage.cosmetic === "sticky_note" ? "../assets/skins/sticky-note.png"
                                     : "../assets/skins/button-badge.png"
@@ -1465,38 +1588,47 @@ ColumnLayout {
                                 mipmap: false
                                 fillMode: Image.PreserveAspectFit
                             }
-                            UncommonAccessories {
-                                id: uncommonArt
-                                objectName: "uncommonArt"
+                            Loader {
+                                id: uncommonArtLoader
                                 anchors.fill: parent
-                                cosmetic: stage.cosmetic
-                                pixelScale: stage.commonPixelScale
-                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                                fleshWidth: fleshArt.paintedWidth
-                                fleshHeight: fleshArt.paintedHeight
+                                active: ["wind_up_key", "party_hat", "sunglasses", "squeaky_toy", "tiny_flag"].indexOf(stage.cosmetic) >= 0
+                                sourceComponent: UncommonAccessories {
+                                    objectName: "uncommonArt"
+                                    cosmetic: stage.cosmetic
+                                    pixelScale: stage.commonPixelScale
+                                    fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                    fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                    fleshWidth: fleshArt.paintedWidth
+                                    fleshHeight: fleshArt.paintedHeight
+                                }
                             }
-                            TicketRollArt {
-                                id: ticketRollArt
-                                objectName: "ticketRollArt"
+                            Loader {
+                                id: ticketRollLoader
                                 anchors.fill: parent
-                                visible: stage.cosmetic === "ticket_roll"
-                                pixelScale: stage.commonPixelScale
-                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                                fleshWidth: fleshArt.paintedWidth
-                                fleshHeight: fleshArt.paintedHeight
+                                active: stage.cosmetic === "ticket_roll"
+                                sourceComponent: TicketRollArt {
+                                    objectName: "ticketRollArt"
+                                    visible: true
+                                    pixelScale: stage.commonPixelScale
+                                    fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                    fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                    fleshWidth: fleshArt.paintedWidth
+                                    fleshHeight: fleshArt.paintedHeight
+                                }
                             }
-                            PinballArt {
-                                id: pinballArt
-                                objectName: "pinballArt"
+                            Loader {
+                                id: pinballLoader
                                 anchors.fill: parent
-                                visible: stage.cosmetic === "pinball"
-                                pixelScale: stage.commonPixelScale
-                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                                fleshWidth: fleshArt.paintedWidth
-                                fleshHeight: fleshArt.paintedHeight
+                                active: stage.cosmetic === "pinball"
+                                sourceComponent: PinballArt {
+                                    objectName: "pinballArt"
+                                    visible: true
+                                    pixelScale: stage.commonPixelScale
+                                    fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                    fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                    fleshWidth: fleshArt.paintedWidth
+                                    fleshHeight: fleshArt.paintedHeight
+                                }
                             }
                             SequentialAnimation {
                                 id: compressionBounce
@@ -1514,32 +1646,38 @@ ColumnLayout {
                                 }
                             }
                         }
-                        BlacksmithArt {
-                            id: blacksmithArt
-                            objectName: "blacksmithArt"
-                            onImpact: compressionBounce.restart()
-                            visible: stage.cosmetic === "blacksmith"
-                            pixelScale: Math.max(1, Math.floor(Math.min(parent.width / 120, parent.height / 140)))
-                            width: 120 * pixelScale
-                            height: 140 * pixelScale
-                            x: Math.round((parent.width - width) / 2)
-                            y: Math.round(parent.height / 2 - 65 * pixelScale)
+                        Loader {
+                            id: blacksmithLoader
+                            active: stage.cosmetic === "blacksmith"
+                            sourceComponent: BlacksmithArt {
+                                objectName: "blacksmithArt"
+                                onImpact: compressionBounce.restart()
+                                visible: true
+                                pixelScale: Math.max(1, Math.floor(Math.min(fleshLayerContainer.width / 120, fleshLayerContainer.height / 140)))
+                                width: 120 * pixelScale
+                                height: 140 * pixelScale
+                                x: Math.round((fleshLayerContainer.width - width) / 2)
+                                y: Math.round(fleshLayerContainer.height / 2 - 65 * pixelScale)
+                            }
                         }
-                        ThunderheadArt {
-                            id: thunderheadArt
-                            objectName: "thunderheadArt"
+                        Loader {
+                            id: thunderheadLoader
                             anchors.fill: parent
-                            visible: stage.cosmetic === "thunderhead"
-                            pixelScale: stage.commonPixelScale
-                            fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
-                            fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
-                            fleshWidth: fleshArt.paintedWidth
-                            fleshHeight: fleshArt.paintedHeight
+                            active: stage.cosmetic === "thunderhead"
+                            sourceComponent: ThunderheadArt {
+                                objectName: "thunderheadArt"
+                                visible: true
+                                pixelScale: stage.commonPixelScale
+                                fleshLeft: fleshArt.x + (fleshArt.width - fleshArt.paintedWidth) / 2
+                                fleshTop: fleshArt.y + (fleshArt.height - fleshArt.paintedHeight) / 2
+                                fleshWidth: fleshArt.paintedWidth
+                                fleshHeight: fleshArt.paintedHeight
+                            }
                         }
                     }
                     Image {
                         visible: stage.cosmetic === "pixel_tv"
-                        source: "../assets/skins/pixel-tv-front.png"
+                        source: visible ? "../assets/skins/pixel-tv-front.png" : ""
                         width: tvBody.width; height: tvBody.height
                         x: tvBody.x; y: tvBody.y
                         smooth: false
@@ -1547,7 +1685,7 @@ ColumnLayout {
                     }
                     Image {
                         visible: stage.cosmetic === "fishbowl"
-                        source: "../assets/skins/fishbowl-frame.png"
+                        source: visible ? "../assets/skins/fishbowl-frame.png" : ""
                         width: bowl.width; height: bowl.height
                         x: bowl.x; y: bowl.y
                         smooth: false
@@ -1555,44 +1693,53 @@ ColumnLayout {
                     }
                 }
             }
-            ZeroGravityMotion {
-                id: zeroGravity
+            Loader {
+                id: zeroGravityLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "zero_gravity"
-                bodySize: fleshArt.width
+                active: stage.cosmetic === "zero_gravity"
                 z: 8
+                sourceComponent: ZeroGravityMotion {
+                    visible: true
+                    bodySize: fleshArt.width
+                }
             }
-            PixelCracks {
-                id: glassCracks
-                objectName: "glassCracks"
+            Loader {
+                id: glassCracksLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "reflection"
-                screenX: mirrorFrame.x + mirrorGlass.x
-                screenY: mirrorFrame.y + mirrorGlass.y
-                screenWidth: mirrorGlass.width
-                screenHeight: mirrorGlass.height
-                pixelSize: mirrorFrame.pixel
-                baseRayLength: 8
-                crackColor: "#e5fbff"
-                edgeColor: "#abc8d5"
-                frameBranchDistance: 12
+                active: stage.cosmetic === "reflection"
                 z: 20
+                sourceComponent: PixelCracks {
+                    objectName: "glassCracks"
+                    visible: true
+                    screenX: mirrorFrame.x + mirrorGlass.x
+                    screenY: mirrorFrame.y + mirrorGlass.y
+                    screenWidth: mirrorGlass.width
+                    screenHeight: mirrorGlass.height
+                    pixelSize: mirrorFrame.pixel
+                    baseRayLength: 8
+                    crackColor: "#e5fbff"
+                    edgeColor: "#abc8d5"
+                    frameBranchDistance: 12
+                }
             }
-            PixelCracks {
-                id: tvCracks
-                objectName: "tvCracks"
+            Loader {
+                id: tvCracksLoader
                 anchors.fill: parent
-                visible: stage.cosmetic === "pixel_tv"
-                screenX: tvBody.x + tvBody.width * 20 / 120
-                screenY: tvBody.y + tvBody.height * 24 / 94
-                screenWidth: tvBody.width * 80 / 120
-                screenHeight: tvBody.height * 44 / 94
-                pixelSize: Math.max(4, Math.round(tvBody.width / 60))
+                active: stage.cosmetic === "pixel_tv"
                 z: 20
+                sourceComponent: PixelCracks {
+                    objectName: "tvCracks"
+                    visible: true
+                    screenX: tvBody.x + tvBody.width * 20 / 120
+                    screenY: tvBody.y + tvBody.height * 24 / 94
+                    screenWidth: tvBody.width * 80 / 120
+                    screenHeight: tvBody.height * 44 / 94
+                    pixelSize: Math.max(4, Math.round(tvBody.width / 60))
+                }
             }
             Repeater {
                 id: mintLeaves
-                model: 24
+                model: stage.cosmetic === "mint" ? 24 : 0
                 delegate: Image {
                     id: looseLeaf
                     objectName: "mintLeafParticle"
@@ -1720,8 +1867,8 @@ ColumnLayout {
                     ParallelAnimation {
                         id: motion
                         onFinished: {
-                            if (droplet.pearlLanding && droplet.pearly)
-                                opalStreak.splash((droplet.x + droplet.width / 2) / Math.max(1, stage.width))
+                            if (droplet.pearlLanding && droplet.pearly && opalStreakLoader.item)
+                                opalStreakLoader.item.splash((droplet.x + droplet.width / 2) / Math.max(1, stage.width))
                         }
                         NumberAnimation { target: droplet; property: "y"; from: droplet.startY; to: droplet.endY; duration: 500; easing.type: Easing.InQuad }
                         SequentialAnimation {

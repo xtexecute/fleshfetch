@@ -15,7 +15,8 @@ def main():
         raise FileExistsError(output)
     paths = [p for p in ROOT.iterdir() if p.is_file() and p.suffix in (".py", ".md", ".txt", ".conf", ".png", ".wav", ".ico", ".desktop", ".c", ".rc", ".bat")]
     paths.extend(ROOT / name for name in ("LICENSE", "fleshfetch"))
-    for folder in ("qml", "assets", "example_mods", "packaging", "docs"):
+    paths.extend(ROOT / name for name in ("buildozer.spec", "pysidedeploy.spec"))
+    for folder in ("qml", "assets", "packaging", "docs"):
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file())
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(set(paths)):

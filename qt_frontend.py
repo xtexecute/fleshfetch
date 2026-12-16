@@ -14,8 +14,8 @@ from PySide6.QtCore import QObject, QPointF, Property, QSize, QTimer, QUrl, Qt, 
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickImageProvider
-from PySide6.QtWidgets import QApplication, QFileDialog
 
+from android_env import IS_ANDROID_UI
 from console_commands import ConsoleCommandsMixin
 from click_audio import pitch_variant_paths
 from core_runtime import initialize_runtime
@@ -25,8 +25,9 @@ from progression import ProgressionMixin, StreakMixin, COSMETICS, TESTABLE_COSME
 from mod_goals import ModGoalsMixin
 from gameplay_core import GameplayCoreMixin
 from mod_api import ModApiMixin, VANILLA_PARTS, vanilla_enabled
+from mod_importer import import_mod_folder, import_mod_zip
 from mod_manager import ModManagerMixin
-from paths import SETTINGS_FILE, ensure_app_dirs, find_app_asset
+from paths import SETTINGS_FILE, USER_MODS_DIR, ensure_app_dirs, find_app_asset
 from qt_mod_ui import QtModUiMixin
 from qt_legacy_ui import LegacyUiMixin
 from qt_sprite_model import SpriteModel
@@ -391,7 +392,7 @@ class QtGame(
         self._sprite_model = SpriteModel(self)
         self._live = {}
         self._catalog = {}
-        self._selected_tab = "upgrades"
+        self._selected_tab = "click" if IS_ANDROID_UI else "upgrades"
         self._tab_alerts = set()
         self._tab_alert_state = None
         self._tab_alert_save_id = None
@@ -408,6 +409,7 @@ class QtGame(
         self._pending_crate_drops = {}
         self._next_crate_drop_id = 1
         self._last_ui_hover = 0.0
+        self._last_click_sound = 0.0
         self._old_stdout, self._old_stderr = sys.stdout, sys.stderr
         self._stdout = _ConsoleStream(sys.stdout, self._queue_log)
         self._stderr = _ConsoleStream(sys.stderr, self._queue_log)
@@ -430,7 +432,7 @@ class QtGame(
                 self._startup_missing_save = missing
             self._initializing = False
             self._pulse = QTimer(self)
-            self._pulse.setInterval(50)
+            self._pulse.setInterval(80 if IS_ANDROID_UI else 50)
             self._pulse.timeout.connect(self._publish)
             self._pulse.start()
             self._motion = QTimer(self)
@@ -856,7 +858,7 @@ class QtGame(
         if not self._runtime_services_started:
             self._runtime_services_started = True
             self._tick_source = scheduler.timeout_add_seconds(1, self.on_timer_tick)
-            if self.settings.get("enable_rpc"):
+            if self.settings.get("enable_rpc") and not IS_ANDROID_UI:
                 self.init_rpc()
                 self._ensure_rpc_update_timer()
 
@@ -1054,6 +1056,11 @@ class QtGame(
         self.clicked.emit()
 
     def _play_pitched_sound(self, path, profile):
+        if IS_ANDROID_UI:
+            now = time.monotonic()
+            if now - self._last_click_sound < 0.06:
+                return
+            self._last_click_sound = now
         from PySide6.QtMultimedia import QSoundEffect
         paths = pitch_variant_paths(path, profile)
         sounds = self._pitched_sounds.get(paths)
@@ -1098,6 +1105,8 @@ class QtGame(
     @Slot(str)
     def playUiSound(self, kind):
         if not self.settings.get("play_ui_sounds", True) or kind not in ("hover", "press"):
+            return
+        if IS_ANDROID_UI and kind == "hover":
             return
         if kind == "hover":
             now = time.monotonic()
@@ -1169,7 +1178,7 @@ class QtGame(
         self.preferencesChanged.emit()
         if key == "theme":
             self.darkModeChanged.emit()
-        if key == "enable_rpc" and old != value:
+        if key == "enable_rpc" and old != value and not IS_ANDROID_UI:
             if value:
                 self.init_rpc()
                 self._ensure_rpc_update_timer()
@@ -1249,12 +1258,20 @@ class QtGame(
 
     @Slot()
     def importSave(self):
+        if IS_ANDROID_UI:
+            self._set_status("Save import/export is not yet enabled on Android.")
+            return
+        from PySide6.QtWidgets import QFileDialog
         path, _ = QFileDialog.getOpenFileName(None, "Import save", "", "fleshfetch saves (*.json);;All files (*)")
         if path:
             self._perform(lambda: self.import_save_slot(path))
 
     @Slot(str)
     def exportSave(self, save_id):
+        if IS_ANDROID_UI:
+            self._set_status("Save import/export is not yet enabled on Android.")
+            return
+        from PySide6.QtWidgets import QFileDialog
         path, _ = QFileDialog.getSaveFileName(None, "Export save", f"{save_id}.json", "fleshfetch saves (*.json)")
         if path:
             self._perform(lambda: self.export_save_slot(save_id, path))
@@ -1310,6 +1327,31 @@ class QtGame(
         save_json(SETTINGS_FILE, self.settings)
         self._apply_selected_game_title()
         self._notify_catalog()
+
+    def _import_mod(self, importer, source):
+        imported = importer(source, USER_MODS_DIR)
+        self.reload_mods()
+        self._notify_catalog()
+        if len(imported) == 1:
+            message = f"Imported mod '{imported[0]}'."
+        else:
+            message = f"Imported {len(imported)} mods: {', '.join(imported)}."
+        flagged = any(
+            info.get("id") in imported
+            and (info.get("security_blocked") or info.get("dependency_blocked") or info.get("load_error"))
+            for info in self.installed_mods
+        )
+        if flagged:
+            message += " Check Installed mods for warnings."
+        return message
+
+    @Slot(str)
+    def importModZip(self, source):
+        self._perform(lambda: self._import_mod(import_mod_zip, source))
+
+    @Slot(str)
+    def importModFolder(self, source):
+        self._perform(lambda: self._import_mod(import_mod_folder, source))
 
     @Slot()
     def reloadMods(self):
@@ -1451,7 +1493,11 @@ def create_application(argv=None):
     from app_version import VERSION
 
     ensure_app_dirs()
-    app = QApplication.instance() or QApplication(sys.argv[:1] if argv is None else argv)
+    if IS_ANDROID_UI:
+        app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1] if argv is None else argv)
+    else:
+        from PySide6.QtWidgets import QApplication
+        app = QApplication.instance() or QApplication(sys.argv[:1] if argv is None else argv)
     app.setApplicationName("fleshfetch")
     app.setApplicationVersion(VERSION)
     icon = find_app_asset("flesh.ico")
@@ -1474,7 +1520,8 @@ def create_application(argv=None):
     from qt_legacy_drawing import LegacyPaintItem
     qmlRegisterType(LegacyPaintItem, "Fleshfetch.Legacy", 1, 0, "LegacyPaintItem")
     engine.rootContext().setContextProperty("game", game)
-    engine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml" / "Main.qml")))
+    main_qml = "MainAndroid.qml" if IS_ANDROID_UI else "Main.qml"
+    engine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml" / main_qml)))
     if not engine.rootObjects():
         game.shutdown()
         raise RuntimeError("The Qt interface could not be loaded. " + "\n".join(qml_errors))
