@@ -36,9 +36,11 @@ Mod authors: [current mod API](docs/mod_ui.md), [live surfaces](docs/mod_surface
 
 See the [changelog](CHANGELOG.md) for recent releases.
 
-The flesh image is by Sifat Wizard via Vecteezy.
-The Bitcrush click and glass-crack sounds use Kenney's [UI Audio](https://kenney.nl/assets/ui-audio) and [Impact Sounds](https://kenney.nl/assets/impact-sounds) packs (CC0).
-Blacksmith's hammer hit is an isolated strike from Hansjoerg Malthaner's [Smithing Sound](https://opengameart.org/content/smithing-sound) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). It was trimmed and faded for the game.
-Mint's leaf rustle is "Foliage04.wav" from Antoine Goumain's [Nature Sounds Pack](https://opengameart.org/content/nature-sounds-pack) ([CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The game uses the recording unmodified.
-Squeaky Toy uses "squeak toy - squeak2.wav" by bart from [Squeak toy sounds](https://opengameart.org/content/squeak-toy-sounds) (CC0).
-Cat's meow was rendered with the MIT-licensed [MeowSynth recreation](https://github.com/mcardonaserrano/meowsynth-mpc) by mcardonaserrano, based on the original MeowSynth by KNOBSTER.
+<br><br><br><br><br><br>
+
+<sub>The flesh image is by Sifat Wizard via Vecteezy.</sub><br>
+<sub>The Bitcrush click and glass-crack sounds use Kenney's [UI Audio](https://kenney.nl/assets/ui-audio) and [Impact Sounds](https://kenney.nl/assets/impact-sounds) packs (CC0).</sub><br>
+<sub>Blacksmith's hammer hit is an isolated strike from Hansjoerg Malthaner's [Smithing Sound](https://opengameart.org/content/smithing-sound) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). It was trimmed and faded for the game.</sub><br>
+<sub>Mint's leaf rustle is "Foliage04.wav" from Antoine Goumain's [Nature Sounds Pack](https://opengameart.org/content/nature-sounds-pack) ([CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The game uses the recording unmodified.</sub><br>
+<sub>Squeaky Toy uses "squeak toy - squeak2.wav" by bart from [Squeak toy sounds](https://opengameart.org/content/squeak-toy-sounds) (CC0).</sub><br>
+<sub>Cat's meow was rendered with the MIT-licensed [MeowSynth recreation](https://github.com/mcardonaserrano/meowsynth-mpc) by mcardonaserrano, based on the original MeowSynth by KNOBSTER.</sub>
