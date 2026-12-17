@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0-android.1
+
+- First Android prerelease for ARM64 devices running Android 9 or newer.
+- Added a portrait layout and touch controls.
+- Import mod ZIPs and folders from Settings using the Android file picker.
+- Reduced audio and rendering work on mobile and removed duplicate Qt libraries from the APK.
+
 ## 1.5.0-rc2
 
 - Mods can add run goals with progress tracking and rewards that can be claimed once per rebirth.

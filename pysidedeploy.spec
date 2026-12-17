@@ -2,7 +2,7 @@
 title = fleshfetch
 package.name = fleshfetch
 package.domain = org.xtexecute
-version = 1.5.0-rc2
+version = 1.5.0-android.1
 project_dir = .
 input_file = main.py
 exec_directory = output
@@ -23,7 +23,7 @@ wheel_shiboken =
 plugins = platforms_qtforandroid,multimedia,iconengines,imageformats,tls
 
 [buildozer]
-mode = debug
+mode = release
 recipe_dir =
 jars_dir =
 ndk_path =

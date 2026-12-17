@@ -4,7 +4,7 @@ package.name = fleshfetch
 package.domain = org.xtexecute
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,qml,js,wav,conf,qsb,frag,glsl
-version = 1.5.0-rc2
+version = 1.5.0-android.1
 requirements = python3,shiboken6,PySide6,requests
 orientation = portrait
 fullscreen = 0
@@ -26,7 +26,8 @@ icon.filename = ./dev.xtexecute.fleshfetch.png
 
 source.exclude_dirs = deployment,.buildozer,__pycache__,bin,output,packaging,docs,example_mods,mods,tests,tools
 source.exclude_patterns = ui.py,ui_layout.py,gtk_compat.py,rendering.py,startup_splash.py,info_tui.py,build_windows.py,build_debian.py,package_source.py,restore_nuitka_payload.py,fleshfetch.py,save_ui.py,settings_ui.py,stats_ui.py,gameplay_ui.py
-android.numeric_version = 102810500
+android.numeric_version = 102810501
+android.release_artifact = apk
 [buildozer]
 log_level = 2
 warn_on_root = 1

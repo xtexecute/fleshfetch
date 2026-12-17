@@ -5,9 +5,11 @@ I used to call this a joke, but I'm not so sure anymore.
 
 This game is **IN DEVELOPMENT**.
 
-**1.5.0-rc2** is a prerelease. New features are frozen while bugs and compatibility
-are checked. Progression can still become repetitive after several rebirths;
-longer-run pacing needs more player feedback before the stable release.
+This is the [first Android prerelease](https://github.com/xtexecute/fleshfetch/releases/tag/v1.5.0-android.1).
+Download the APK on a 64-bit ARM device running Android 9 or newer.
+The game runs in portrait. Import trusted Python mods from Settings.
+
+For the stable desktop release, see [main](https://github.com/xtexecute/fleshfetch).
 
 Please report bugs in Issues.
 
