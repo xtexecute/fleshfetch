@@ -22,13 +22,6 @@ ScrollView {
         width: page.availableWidth - 12
         spacing: 12
         SectionTitle { theme: page.theme; text: page.tab.label || page.tabId; Layout.fillWidth: true }
-        Loader {
-            Layout.fillWidth: true
-            active: !!page.tab.legacyRoot
-            sourceComponent: Component {
-                LegacyControl { node: page.tab.legacyRoot; theme: page.theme }
-            }
-        }
         Repeater {
             model: page.entries
             delegate: Loader {

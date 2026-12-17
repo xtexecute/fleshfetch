@@ -27,7 +27,7 @@ Arch Linux: install from the AUR, then run `fleshfetch`.
 
 Debian 13: install the release `.deb`, then run `fleshfetch`.
 
-Source: install `requirements-qt.txt` with pip, then run `python main.py`. Qt is the default frontend. The optional GTK frontend is available with `python main.py --gtk` if its dependencies are installed.
+Source: install `requirements-qt.txt` with pip, then run `python main.py`.
 
 Run `fleshfetch --info` for the terminal save and mod browser.
 Run `fleshfetch --version` to check the installed version.

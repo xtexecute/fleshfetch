@@ -10,7 +10,7 @@ import sys
 import threading
 import time
 
-from PySide6.QtCore import QObject, QPointF, Property, QSize, QTimer, QUrl, Qt, Signal, Slot
+from PySide6.QtCore import QObject, QPointF, Property, QTimer, QUrl, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickImageProvider
@@ -28,14 +28,13 @@ from mod_api import ModApiMixin, VANILLA_PARTS, vanilla_enabled
 from mod_manager import ModManagerMixin
 from paths import SETTINGS_FILE, ensure_app_dirs, find_app_asset
 from qt_mod_ui import QtModUiMixin
-from qt_legacy_ui import LegacyUiMixin
 from qt_sprite_model import SpriteModel
 from qt_leaderboard import LeaderboardController
 from vanilla_shop import equipment_catalog, equipment_progress, workshop_state
 from rpc import ThreadedRpcMixin
 import runtime_scheduler as scheduler
 from save_manager import (
-    SaveManagerMixin, backup_save_slot, clone_json_data, list_save_slots,
+    SaveManagerMixin, backup_save_slot, list_save_slots,
     load_save_slot_data, save_json, write_save_slot_data,
 )
 
@@ -346,7 +345,7 @@ class SurfaceImages(QQuickImageProvider):
 
 
 class QtGame(
-    LegacyUiMixin, QtModUiMixin, ModGoalsMixin, ProgressionMixin, StreakMixin, GameStateMixin, ThreadedRpcMixin, SaveManagerMixin,
+    QtModUiMixin, ModGoalsMixin, ProgressionMixin, StreakMixin, GameStateMixin, ThreadedRpcMixin, SaveManagerMixin,
     ModManagerMixin, ModApiMixin, GameplayCoreMixin, ConsoleCommandsMixin, QObject,
 ):
     liveChanged = Signal()
@@ -359,13 +358,8 @@ class QtGame(
     clicked = Signal()
     crateDropSpawned = Signal(int, str, str)
     upgradePurchased = Signal(str)
-    legacyIdle = Signal(object)
     surfaceFrameChanged = Signal(str, int)
     catMeowPlayingChanged = Signal()
-
-    @Property(QObject, constant=True)
-    def legacyOverlay(self):
-        return self._sprite_layer
 
     @Property(QObject, constant=True)
     def spriteModel(self):
@@ -375,13 +369,8 @@ class QtGame(
     def leaderboard(self):
         return self._leaderboard
 
-    @Slot(float, float)
-    def setLegacyOrigin(self, x, y):
-        LegacyUiMixin.setLegacyOrigin(self, x, y)
-
     def __init__(self):
         QObject.__init__(self)
-        scheduler.configure_qt()
         self._initializing = True
         self._closed = False
         self._startup_guard = False
@@ -414,10 +403,7 @@ class QtGame(
         sys.stdout, sys.stderr = self._stdout, self._stderr
         try:
             initialize_runtime(self)
-            self.currencies = clone_json_data(self.currencies)
-            self.upgrades = clone_json_data(self.upgrades)
             self.init_qt_mod_ui()
-            self.init_legacy_ui()
             self._leaderboard = LeaderboardController(self)
             self._leaderboard.changed.connect(self._notify_live)
             self.load_mods()
@@ -480,13 +466,7 @@ class QtGame(
 
     @Property(str, notify=consoleChanged)
     def consoleHtml(self):
-        lines = []
-        for line in self._console_text.splitlines():
-            escaped = html.escape(line)
-            if "[mods][deprecated]" in line:
-                escaped = '<span style="color:#ffff00">' + escaped + '</span>'
-            lines.append(escaped)
-        return '<pre style="white-space:pre-wrap">' + "\n".join(lines) + '</pre>'
+        return '<pre style="white-space:pre-wrap">' + html.escape(self._console_text) + '</pre>'
 
     def _system_theme_changed(self, *args):
         if self.settings.get("theme") == "system":
@@ -533,10 +513,7 @@ class QtGame(
     refresh_upgrades_ui = _notify_catalog
     refresh_achievements_ui = _notify_live
     refresh_stats_tab = _notify_live
-    refresh_saves_list = _notify_catalog
-    refresh_mod_settings_list = _notify_catalog
     _apply_upgrade_visibility = _notify_live
-    load_flesh_image = _notify_live
 
     def set_title(self, title):
         self.current_game_title = str(title)
@@ -725,7 +702,7 @@ class QtGame(
                     "level": info.get("security_level", 0),
                     "reasons": info.get("security_reasons", []) + info.get("dependency_missing", []),
                     "loadError": info.get("load_error", {}),
-                    "legacy": bool(info.get("deprecation_warnings")), "gameTitle": info.get("game_title", ""),
+                    "gameTitle": info.get("game_title", ""),
                     "titleSelected": self.settings.get("game_title_mod_key") == info["title_key"]}
                     for info in self.installed_mods],
                 **self._mod_ui_snapshot(),
@@ -814,10 +791,9 @@ class QtGame(
     def _mod_ui_snapshot(self):
         data = self.qt_mod_ui_snapshot()
         return {
-            "tabs": [dict(tab, legacyRoot=self._legacy_pages.get(tab["id"])) for tab in data["tabs"]],
+            "tabs": data["tabs"],
             "tabThemes": self._qt_theme_snapshot(),
-            "extraTabs": [{"id": tab_id, "items": list(items),
-                           "legacyRoot": self._legacy_pages.get(tab_id)}
+            "extraTabs": [{"id": tab_id, "items": list(items)}
                           for tab_id, items in self._qt_items.items() if tab_id not in self._qt_tabs],
             "buttons": [dict(button, tabId=button["tab_id"], enabled=button["sensitive"],
                 sprite=button["sprites"].get("normal", ""), hoverSprite=button["sprites"].get("hover", ""),
@@ -855,7 +831,7 @@ class QtGame(
             "save_kind": self.active_save_kind, "reason": reason})
         if not self._runtime_services_started:
             self._runtime_services_started = True
-            self._tick_source = scheduler.timeout_add_seconds(1, self.on_timer_tick)
+            self._tick_source = scheduler.timeout_add(1000, self.on_timer_tick)
             if self.settings.get("enable_rpc"):
                 self.init_rpc()
                 self._ensure_rpc_update_timer()
@@ -1443,7 +1419,6 @@ class QtGame(
                 sound.stop()
         finally:
             self._closed = True
-            self._legacy_idle_pending.clear()
             self._restore_streams()
 
 
@@ -1470,16 +1445,12 @@ def create_application(argv=None):
     engine.warnings.connect(record_qml_errors)
     engine.addImageProvider("skins", SkinImages())
     engine.addImageProvider("surfaces", SurfaceImages(game))
-    from PySide6.QtQml import qmlRegisterType
-    from qt_legacy_drawing import LegacyPaintItem
-    qmlRegisterType(LegacyPaintItem, "Fleshfetch.Legacy", 1, 0, "LegacyPaintItem")
     engine.rootContext().setContextProperty("game", game)
     engine.load(QUrl.fromLocalFile(str(Path(__file__).parent / "qml" / "Main.qml")))
     if not engine.rootObjects():
         game.shutdown()
         raise RuntimeError("The Qt interface could not be loaded. " + "\n".join(qml_errors))
     game._qml_window = engine.rootObjects()[0]
-    engine.rootObjects()[0].installEventFilter(game._legacy_pointer_filter)
     app.aboutToQuit.connect(game.shutdown)
     QTimer.singleShot(0, game.ready)
     return app, engine, game

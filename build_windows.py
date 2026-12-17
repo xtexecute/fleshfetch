@@ -65,7 +65,6 @@ def main():
                    "--windows-file-description=fleshfetch " + VERSION,
                    "--include-data-dir=" + str(ROOT / "qml") + "=qml",
                    "--include-data-files=" + str(ROOT / "default.conf") + "=default.conf",
-                   "--nofollow-import-to=ui,gtk_compat,rendering,gi,cairo,pygame",
                    "--report=" + str(ROOT / ".build" / "nuitka-report.xml"),
                    "--jobs=6", str(ROOT / "main.py")]
         if (ROOT / "flesh.ico").exists():

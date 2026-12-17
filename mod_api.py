@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import os
 import re
 import math
 
-import runtime_scheduler as GLib
+import runtime_scheduler as scheduler
 
 from defaults import BASE_CURRENCIES, BASE_UPGRADES, DEFAULT_ACHIEVEMENTS
 
@@ -105,8 +104,6 @@ def version_meets_requirement(version: str, required: str) -> bool:
 
 
 class ModApiMixin:
-    _legacy_mod_api = False
-
     def on_unload(self, callback):
         """Register cleanup for a reload, failed registration, or game exit."""
         if not callable(callback):
@@ -146,18 +143,11 @@ class ModApiMixin:
         if hasattr(self, "_notify_catalog"):
             self._notify_catalog()
             self.update_labels()
-            return
-        if hasattr(self, "upgrades_listbox"):
-            self.refresh_upgrades_ui()
-        if hasattr(self, "achievements_listbox"):
-            self.refresh_achievements_ui()
-        if hasattr(self, "currency_labels"):
-            self.update_labels()
 
     def _normalize_event_name(self, event_name: str) -> str:
         name = str(event_name or "").strip().lower().replace("-", "_").replace(" ", "_")
         canonical = EVENT_ALIASES.get(name, name)
-        if canonical != name and not self._legacy_mod_api:
+        if canonical != name:
             raise ValueError(f"Use the '{canonical}' event instead of '{name}'")
         return canonical
 
@@ -316,7 +306,7 @@ class ModApiMixin:
                 return False
             return True
 
-        source_id = GLib.timeout_add(interval_ms, _tick)
+        source_id = scheduler.timeout_add(interval_ms, _tick)
         self._mod_timers[timer_id] = {
             "source_id": source_id,
             "owner": owner,
@@ -336,7 +326,7 @@ class ModApiMixin:
         if not timer_info:
             return False
         try:
-            GLib.source_remove(timer_info["source_id"])
+            scheduler.source_remove(timer_info["source_id"])
         except Exception:
             pass
         return True
@@ -510,29 +500,8 @@ class ModApiMixin:
         """Add or update an upgrade in the registry."""
         if isinstance(data, dict):
             data = dict(data)
-            if not self._legacy_mod_api and {"fpc", "fps", "type"} & data.keys():
+            if {"fpc", "fps", "type"} & data.keys():
                 raise ValueError(f"Upgrade '{uid}' must use category and currency_effects (cpc/cps)")
-            legacy_fields = [field for field in ("fpc", "fps") if field in data]
-            if legacy_fields and "currency_effects" not in data:
-                fields = ", ".join(legacy_fields)
-                self._add_mod_deprecation_warning(
-                    f"Upgrade '{uid}' uses legacy {fields} fields. Use currency_effects with cpc/cps instead."
-                )
-                existing = self.upgrades.get(uid, {})
-                effects = existing.get("currency_effects", [])
-                flesh = [effect for effect in effects if effect.get("currency") == "flesh"]
-                replacement = {
-                    "currency": "flesh",
-                    "cpc": data.get("fpc", sum(e.get("cpc", 0) for e in flesh) if flesh else existing.get("fpc", 0)),
-                    "cps": data.get("fps", sum(e.get("cps", 0) for e in flesh) if flesh else existing.get("fps", 0)),
-                    "on_buy": sum(e.get("on_buy", 0) for e in flesh),
-                }
-                data["currency_effects"] = [dict(e) for e in effects if e.get("currency") != "flesh"] + [replacement]
-            if "type" in data and "category" not in data:
-                self._add_mod_deprecation_warning(
-                    f"Upgrade '{uid}' uses legacy type. Use category instead."
-                )
-                data["category"] = data["type"]
         if uid in self.upgrades:
             self.upgrades[uid].update(data)
         else:
@@ -574,29 +543,6 @@ class ModApiMixin:
         self._mod_registry_changed()
         self.mark_save_dirty(auto_backup=False)
 
-    def set_flesh_image(self, path: str):
-        """Replace the clickable image; the Qt frontend also supports live changes."""
-        self.flesh_image_path = path
-        if hasattr(self, "picture"):
-            self.load_flesh_image()
-
-    def set_click_sound(self, path: str):
-        """Replace the default click sound with a .wav file at any time.
-        Skin-specific audio is separate; disable cosmetics for a full replacement.
-
-        Example:
-            game.set_click_sound(os.path.join(MOD_DIR, "assets", "pop.wav"))
-        """
-        self.click_sound_path = path
-        # pre-load into pygame cache if available so first click has no delay
-        if self._pygame_mixer_ok and os.path.exists(path):
-            try:
-                import pygame.mixer
-                if path not in self._sound_cache:
-                    self._sound_cache[path] = pygame.mixer.Sound(path)
-            except Exception:
-                pass
-
     def set_game_title(self, title: str):
         """Offer a custom window title from the currently loading mod.
 
@@ -610,100 +556,7 @@ class ModApiMixin:
             raise ValueError("Game title must be a non-empty string")
         mod_info["game_title"] = title.strip()
 
-    def add_tab(self, tab_id: str, label: str, page_box=None):
-        """Add a custom tab to the notebook.
-
-        tab_id   — unique string ID used to reference this tab in add_tab_button()
-        label    — text shown on the tab
-        page_box — optional Gtk.Box to use as the page. If None, a plain vertical
-                   Box with 6px spacing is created and returned so you can append
-                   widgets to it.
-
-        Qt returns a TabHandle with add_label(), add_button(), set_theme(),
-        hide(), show() and remove(). New Qt mods do not need GTK imports.
-
-        The GTK fallback returns a Gtk.Box, so you can populate it:
-
-            box = game.add_tab("mystats", "My Stats")
-            box.append(Gtk.Label(label="Hello from my mod!"))
-
-        Can be called before or after build_ui — if the UI is already built the
-        tab is added immediately, otherwise it is queued and added at build time.
-        """
-        if page_box is None:
-            from gtk_compat import Gtk
-
-            page_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            page_box.set_margin_top(4)
-            page_box.set_margin_bottom(4)
-            page_box.set_margin_start(4)
-            page_box.set_margin_end(4)
-
-        owner = self._current_mod_namespace()
-        if owner != "__global__":
-            self._mod_tab_owners[tab_id] = owner
-
-        if hasattr(self, "notebook"):
-            from gtk_compat import Gtk
-
-            # UI already built — add immediately
-            self.notebook.append_page(page_box, Gtk.Label(label=label))
-            self._tab_pages[tab_id] = page_box
-            # flush any buttons that were queued for this tab
-            for pending in self._pending_buttons.pop(tab_id, []):
-                if len(pending) == 2:
-                    btn_label, callback = pending
-                    button_owner = owner
-                else:
-                    btn_label, callback, button_owner = pending
-                btn = Gtk.Button(label=btn_label)
-                btn.connect("clicked", lambda b, cb=callback: cb(b))
-                page_box.append(btn)
-                if button_owner != "__global__":
-                    self._mod_button_widgets.append({"owner": button_owner, "widget": btn, "tab_id": tab_id})
-        else:
-            self._pending_tabs.append((tab_id, label, page_box, owner))
-
-        return page_box
-
-    def add_tab_button(self, tab_id: str, label: str, callback):
-        """Add a button to an existing tab (built-in or mod-created).
-
-        tab_id   — ID of the target tab. Built-in IDs are:
-                   "upgrades", "achievements", "leaderboard", "saves",
-                   "settings", "console", "stats", "crates", "rebirth"
-                   Mod tab IDs are whatever string you passed to add_tab().
-        label    — button text
-        callback — receives a ButtonHandle on Qt, or a Gtk.Button on GTK.
-
-        Can be called before or after build_ui — if the tab already exists the
-        button is added immediately, otherwise it is queued.
-
-        Example:
-            def my_callback(button):
-                print("clicked!")
-
-            game.add_tab_button("settings", "Reset Stats", my_callback)
-        """
-        page = self._tab_pages.get(tab_id)
-        owner = self._current_mod_namespace()
-        if page is not None:
-            from gtk_compat import Gtk
-
-            btn = Gtk.Button(label=label)
-            btn.connect("clicked", lambda b, cb=callback: cb(b))
-            page.append(btn)
-            if owner != "__global__":
-                self._mod_button_widgets.append({"owner": owner, "widget": btn, "tab_id": tab_id})
-        else:
-            self._pending_buttons.setdefault(tab_id, []).append((label, callback, owner))
-
-    def add_button(self, tab_id: str, label: str, callback):
-        """Compatibility alias for add_tab_button()."""
-        self._add_mod_deprecation_warning("add_button() is deprecated. Use add_tab_button() instead.")
-        self.add_tab_button(tab_id, label, callback)
-
-    def disable_vanilla(self, *legacy_args, primary_currency=None, upgrades=None, achievements=None,
+    def disable_vanilla(self, *, primary_currency=None, upgrades=None, achievements=None,
                         currencies=None, crates=None, rebirth=None, streak=None,
                         equipment=None, cosmetics=None, clicker=None):
         """Disable any combination of built-in systems until mods reload.
@@ -715,10 +568,6 @@ class ModApiMixin:
         vanilla currencies by default and switches the primary currency, which
         may be registered before or after the call. Saved progress is retained.
         """
-        if legacy_args:
-            if not self._legacy_mod_api or len(legacy_args) != 1 or primary_currency is not None:
-                raise TypeError("Use disable_vanilla(primary_currency=...)")
-            primary_currency = legacy_args[0]
         options = dict(upgrades=upgrades, achievements=achievements, currencies=currencies,
                        crates=crates, rebirth=rebirth, streak=streak, equipment=equipment,
                        cosmetics=cosmetics, clicker=clicker)

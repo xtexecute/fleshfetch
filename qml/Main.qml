@@ -286,10 +286,8 @@ Window {
             function syncViewport() {
                 if (width > 0 && height > 0) {
                     game.setViewport(width, height)
-                    game.setLegacyOrigin(x, y)
                 }
             }
-            LegacyControl { anchors.fill: parent; node: game.legacyOverlay; theme: appTheme }
             onWidthChanged: viewportTimer.restart()
             onHeightChanged: viewportTimer.restart()
             Component.onCompleted: viewportTimer.restart()

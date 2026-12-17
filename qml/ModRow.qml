@@ -105,7 +105,6 @@ ColumnLayout {
                 PixelButton { theme: row.theme; text: "Dismiss warning"; destructive: row.severe; visible: Number(row.mod.level) > 0; onClicked: game.dismissModWarning(row.mod.key) }
             }
         }
-        Text { text: "Legacy API"; visible: row.mod.legacy === true; color: row.theme.warning; font.pixelSize: 12 }
         CheckBox {
             text: "Use title: " + (row.mod.gameTitle || "")
             visible: !!row.mod.gameTitle

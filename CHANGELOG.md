@@ -3,12 +3,12 @@
 ## 1.5.0-rc2
 
 - Mods can add run goals with progress tracking and rewards that can be claimed once per rebirth.
-- Added `on_unload()` for cleanup on reload, failed registration, and exit. FleshDoom uses it to stop its session.
+- Added `on_unload()` for cleanup on reload, failed registration, and exit.
 - Settings shows which mods failed to load, with the error, file, and line when available.
 - Failed mods in Settings show a red ×, expand their error automatically, and disable title selection. Failed mod registration also rolls back registered achievements.
 - Tabs show a yellow ! indicator when something new happens in another tab (excluding Statistics and Console). Console shows a red × when an enabled mod fails to load.
 - Resizing the window keeps the selected tab scrolled into view.
-- The Qt frontend no longer accepts deprecated mod aliases and upgrade fields. GTK4 compatibility and old saves are still supported.
+- fleshfetch now requires Qt. The GTK4 frontend and widget adapter have been removed. Older saves still load. Mods must use the current UI, event, upgrade and console APIs.
 
 ## 1.5.0-rc1
 

@@ -7,7 +7,7 @@ ScrollView {
     required property var theme
     required property string tabId
     readonly property var tab: (game.catalog.extraTabs || []).find(function(t) { return t.id === extras.tabId }) || ({})
-    readonly property bool hasContent: !!tab.legacyRoot || (tab.items || []).length > 0
+    readonly property bool hasContent: (tab.items || []).length > 0
     implicitHeight: hasContent ? Math.min(180, content.implicitHeight + 8) : 0
     visible: hasContent
     clip: true
@@ -16,11 +16,6 @@ ScrollView {
         id: content
         width: extras.availableWidth
         spacing: 6
-        Loader {
-            Layout.fillWidth: true
-            active: !!extras.tab.legacyRoot
-            sourceComponent: Component { LegacyControl { node: extras.tab.legacyRoot; theme: extras.theme } }
-        }
         Repeater {
             model: extras.tab.items || []
             delegate: Loader {

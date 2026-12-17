@@ -21,11 +21,9 @@ Hosts may use the same snapshot for both notifications. No timer is started
 here. Refresh the timer enabled state after either notification. A backend
 which already calls SpriteHandle.step() must not also advance_qt_mod_ui().
 
-Compatibility: handles are NOT widgets. Gtk.Box pages, append(Gtk.*),
-get_widget(), widget signals, CSS and Cairo drawing are unsupported. Use
-TabHandle.add_label/add_button and the image APIs instead. Image loading and
+Use TabHandle.add_label/add_button and the image APIs. Image loading and
 decode failures belong to the frontend; set_image stores a resolved path.
-Like rendering.py, non-None size/pos take precedence over width/height/x/y;
+Non-None size/pos take precedence over width/height/x/y;
 pass size=None or pos=None to use the individual arguments. bounce() moves by
 velocity per call; step(seconds) and the frontend timer use pixels/second.
 Do not also step a velocity-driven image from a mod timer unless intentional.
@@ -39,10 +37,6 @@ import base64
 import json
 import threading
 from pathlib import Path
-
-
-class QtModCompatibilityError(TypeError):
-    """A mod requested a toolkit-specific UI operation."""
 
 
 def _file_uri(path):
@@ -102,36 +96,7 @@ class TabHandle(_Handle):
         self.game.set_tab_theme(self.id, colors, **kwargs)
         return self
 
-    def append(self, child):
-        self.game._legacy_page(self.id).append(child)
-
-    def get_first_child(self):
-        return self.game._legacy_page(self.id).get_first_child()
-
-    def remove_child(self, child):
-        self.game._legacy_page(self.id).remove(child)
-
-    def set_child(self, child):
-        self.game._legacy_page(self.id).set_child(child)
-
-    def set_spacing(self, spacing):
-        self.game._legacy_page(self.id).set_spacing(spacing)
-
-    def set_margin_top(self, value):
-        self.game._legacy_page(self.id).set_margin_top(value)
-
-    def set_margin_bottom(self, value):
-        self.game._legacy_page(self.id).set_margin_bottom(value)
-
-    def set_margin_start(self, value):
-        self.game._legacy_page(self.id).set_margin_start(value)
-
-    def set_margin_end(self, value):
-        self.game._legacy_page(self.id).set_margin_end(value)
-
-    def remove(self, child=None):
-        if child is not None:
-            return self.remove_child(child)
+    def remove(self):
         return self.game._remove_tab_page(self.id) if not self._removed else False
 
     def to_dict(self):
@@ -215,8 +180,6 @@ class ButtonHandle(_Handle):
         self._removed = True
         self.callback = None
         self.game._qt_buttons.pop(self.id, None)
-        self.game._mod_button_widgets[:] = [item for item in self.game._mod_button_widgets
-                                             if item.get("widget") is not self]
         self.game._forget_qt_item(self)
         self.game._notify_catalog()
         return True
@@ -408,8 +371,6 @@ class ImageHandle(_Handle):
         self._removed = True
         self.game._qt_images.pop(self.id, None)
         self.game._mod_sprites.pop(self.id, None)
-        if self in self.game._mod_image_widgets:
-            self.game._mod_image_widgets.remove(self)
         self.game._forget_qt_item(self)
         self.game._notify_catalog()
         return True
@@ -503,10 +464,7 @@ class QtModUiMixin:
         self._qt_tabs, self._qt_buttons, self._qt_images, self._qt_surfaces = {}, {}, {}, {}
         self._qt_next_id = 1
         self._qt_view_width = self._qt_view_height = 0
-        self._tab_pages, self._mod_tab_owners = {}, {}
-        self._mod_button_widgets, self._mod_image_widgets, self._mod_sprites = [], [], {}
-        self._pending_tabs, self._pending_buttons, self._pending_images = [], {}, {}
-        self._pending_sprites, self._pending_draw_layers, self._mod_draw_layers = [], [], {}
+        self._mod_sprites = {}
         self._qt_items = {}
         self._qt_tab_themes = {}
 
@@ -536,6 +494,16 @@ class QtModUiMixin:
                 result[tab].update(palette)
         return result
 
+    def _remove_mod_runtime_objects(self, owner=None):
+        super()._remove_mod_runtime_objects(owner)
+        for registry in (self._qt_buttons, self._qt_images, self._qt_surfaces, self._qt_tabs):
+            for handle in list(registry.values()):
+                if handle.owner == owner or (owner is None and handle.owner != "__global__"):
+                    handle.remove()
+        if owner is not None:
+            for layers in self._qt_tab_themes.values():
+                layers.pop(owner, None)
+
     def _reset_mod_registries(self):
         self._qt_tab_themes = {
             tab: {owner: colors for owner, colors in layers.items() if owner == "__global__"}
@@ -558,11 +526,7 @@ class QtModUiMixin:
         items = self._qt_items.get(handle.tab_id, [])
         items[:] = [item for item in items if item.get("id") != handle.id]
 
-    def add_tab(self, tab_id: str, label: str, page_box=None):
-        if page_box is not None:
-            raise QtModCompatibilityError(
-                "Qt add_tab() cannot accept a GTK page_box; omit page_box and use "
-                "the returned TabHandle.add_label() / add_button() methods")
+    def add_tab(self, tab_id: str, label: str):
         tab_id = str(tab_id)
         if tab_id in getattr(self, "_builtin_tab_ids", ()):
             raise ValueError(f"Tab '{tab_id}' is built in; use add_tab_button() to add controls")
@@ -571,9 +535,7 @@ class QtModUiMixin:
         owner = self._current_mod_namespace()
         tab = TabHandle(self, tab_id, label, owner)
         tab._items = self._qt_items.setdefault(tab_id, [])
-        self._qt_tabs[tab_id] = self._tab_pages[tab_id] = tab
-        if owner != "__global__":
-            self._mod_tab_owners[tab_id] = owner
+        self._qt_tabs[tab_id] = tab
         self._notify_catalog()
         return tab
 
@@ -583,8 +545,6 @@ class QtModUiMixin:
         owner = self._current_mod_namespace()
         button = ButtonHandle(self, self._qt_id("button", owner), str(tab_id), label, callback, owner)
         self._qt_buttons[button.id] = button
-        if owner != "__global__":
-            self._mod_button_widgets.append({"owner": owner, "widget": button, "tab_id": button.tab_id})
         self._remember_qt_item(button, "button")
         self._notify_catalog()
         return button
@@ -621,9 +581,6 @@ class QtModUiMixin:
         button = self._qt_buttons.get(str(button_id))
         return button.click() if button is not None else False
 
-    def _remove_widget_from_parent(self, handle):
-        return handle.remove() if handle is not None else False
-
     def _remove_tab_page(self, tab_id: str):
         tab_id = str(tab_id)
         tab = self._qt_tabs.pop(tab_id, None)
@@ -635,8 +592,6 @@ class QtModUiMixin:
             if handle.tab_id == tab_id:
                 handle.remove()
         self._qt_items.pop(tab_id, None)
-        self._tab_pages.pop(tab_id, None)
-        self._mod_tab_owners.pop(tab_id, None)
         if existed:
             self._notify_catalog()
         return existed
@@ -713,7 +668,6 @@ class QtModUiMixin:
         image = ImageHandle(self, self._qt_id("image", owner), owner, image_path,
                             width, height, tab_id=str(tab_id), tooltip=tooltip, fit=fit, expand=expand)
         self._qt_images[image.id] = image
-        self._mod_image_widgets.append(image)
         self._remember_qt_item(image, "image")
         self._notify_catalog()
         return image
@@ -824,9 +778,3 @@ class QtModUiMixin:
     def set_flesh_image(self, path: str):
         self.flesh_image_path = self.resolve_asset_path(path, owner=self._current_mod_namespace())
         self._notify_live()
-
-    def create_draw_layer(self, draw_callback=None, name=None, visible=True, can_target=False):
-        raise NotImplementedError("GTK/Cairo drawing mods need a Qt-compatible drawing API")
-
-    def create_canvas(self, *args, **kwargs):
-        return self.create_draw_layer(*args, **kwargs)

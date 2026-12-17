@@ -31,5 +31,4 @@ has been clicked. `on_pointer(event)` receives `kind` (`press`, `release`, or
 The coordinates are scaled back to the surface's original frame size.
 
 The handle supports `hide()`, `show()`, and `remove()`. fleshfetch removes
-mod-owned surfaces on reload. This API is for the Qt frontend, not the GTK
-fallback.
+mod-owned surfaces on reload.

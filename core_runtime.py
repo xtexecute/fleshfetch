@@ -7,10 +7,8 @@ def initialize_runtime(self):
     The caller supplies the runtime mixins, including achievement normalization,
     builtin click modifiers, and _register_default_console_commands().
     Loading mods, building the frontend, and starting services remain the caller's
-    responsibility. Optional pygame audio initialization matches the GTK runtime.
+    responsibility.
     """
-    import os
-    import sys
     import time
 
     from defaults import (
@@ -22,13 +20,13 @@ def initialize_runtime(self):
     from save_manager import (
         DEFAULT_SAVE_ID, DEFAULT_SAVE_NAME, build_save_slot_data,
         clone_json_data, current_save_timestamp, ensure_save_storage,
-        load_json, load_legacy_counter, load_save_slot_data,
+        load_json, load_save_slot_data,
         normalize_save_kind, normalize_save_name, save_json,
         write_save_slot_data,
     )
 
     # ---------- load saved data ----------
-    self.settings     = load_json(SETTINGS_FILE,     DEFAULT_SETTINGS,     legacy_path=LEGACY_SETTINGS_FILE)
+    self.settings = load_json(SETTINGS_FILE, DEFAULT_SETTINGS, legacy_path=LEGACY_SETTINGS_FILE)
     for k, v in DEFAULT_SETTINGS.items():
         self.settings.setdefault(k, clone_json_data(v))
     if not isinstance(self.settings.get("mod_settings"), dict):
@@ -59,38 +57,7 @@ def initialize_runtime(self):
     self.save_namespaces = clone_json_data(active_slot.get("mod_data", {}))
     if not isinstance(self.save_namespaces, dict):
         self.save_namespaces = {}
-    self.achievements = {
-        k: dict(v) if isinstance(v, dict) else v
-        for k, v in self.achievements.items()
-    }
-    had_currencies_dict = isinstance(self.state.get("currencies"), dict)
-
-    for k, v in DEFAULT_STATE.items():
-        if k not in self.state:
-            self.state[k] = clone_json_data(v)
-    if "upgrades_owned" not in self.state:
-        self.state["upgrades_owned"] = {}
-
-    # migrate legacy flat "flesh" float -> currencies dict
-    if "flesh" in self.state and not isinstance(self.state.get("currencies"), dict):
-        self.state["currencies"] = {"flesh": float(self.state.pop("flesh", 0.0))}
-    if "currencies" not in self.state:
-        self.state["currencies"] = {"flesh": 0.0}
-    self.state["currencies"].setdefault("flesh", 0.0)
-
-    for k, v in DEFAULT_ACHIEVEMENTS.items():
-        if k not in self.achievements:
-            self.achievements[k] = dict(v)
-    self._normalize_achievement_sources()
-
-    # sync flesh with the old counter file only for pre-currency saves
-    if not had_currencies_dict and self.state["currencies"].get("flesh", 0.0) == 0:
-        legacy = load_legacy_counter()
-        if legacy > 0:
-            self.state["currencies"]["flesh"] = float(legacy)
-
-    from progression import normalize_progression
-    normalize_progression(self.state)
+    self._normalize_progress_after_load()
 
     # ---------- registries ----------
     self.currencies = clone_json_data(BASE_CURRENCIES)
@@ -103,29 +70,11 @@ def initialize_runtime(self):
     self._rate_cache_dirty = True
     self._cached_cpc = {}
     self._cached_cps = {}
-    self._last_stats_tab_refresh = 0.0
 
     # mods can override this to change the clickable image
     self.flesh_image_path = find_app_asset("flesh.png")
 
-    # mod tab/button queues — populated during load_mods(), consumed in build_ui()
-    # _pending_tabs: list of (tab_id, label, box) tuples
-    # _pending_buttons: dict of tab_id -> list of (label, callback) tuples
-    self._pending_tabs    = []
-    self._pending_buttons = {}
-    self._pending_images = {}
-    self._pending_sprites = []
-    self._pending_draw_layers = []
-    # map of tab_id -> Gtk.Box (the page widget), filled after build_ui
-    self._tab_pages = {}
     self._builtin_tab_ids = {"upgrades", "achievements", "leaderboard", "saves", "settings", "console", "stats", "crates", "rebirth", "goals"}
-    self._mod_tab_owners = {}
-    self._mod_button_widgets = []
-    self._mod_image_widgets = []
-    self._mod_sprites = {}
-    self._next_sprite_id = 1
-    self._mod_draw_layers = {}
-    self._next_draw_layer_id = 1
     self._mod_currency_owners = {}
     self._mod_upgrade_owners = {}
     self._mod_paths = {}
@@ -155,27 +104,9 @@ def initialize_runtime(self):
     # mods can override this to change the click sound
     # default lookup lets users drop in their own wav, then falls back to bundled assets
     self.click_sound_path = find_app_asset("click.wav")
-    self._sound_cache = {}
-    self._pygame_mixer_ok = False
-    try:
-        import pygame.mixer
-        # On Windows, SDL2 needs directsound or winmm — tell it explicitly
-        if sys.platform == "win32":
-            os.environ.setdefault("SDL_AUDIODRIVER", "directsound")
-        pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=128)
-        pygame.mixer.init()
-        self._pygame_mixer_ok = True
-        if os.path.exists(self.click_sound_path):
-            self._sound_cache[self.click_sound_path] = pygame.mixer.Sound(self.click_sound_path)
-    except Exception:
-        pass
 
     self.start_time      = int(time.time())
-    self.rpc_last_update = 0
-    self.rpc             = None
     self.rpc_update_timer_id = None
-    self.rpc_next_retry = 0.0
-    self._last_sound_time = 0.0
     self._runtime_services_started = False
     self._startup_missing_save = None
 

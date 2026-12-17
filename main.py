@@ -11,9 +11,6 @@ def _parse_args(argv):
     parser = argparse.ArgumentParser(description="fleshfetch")
     parser.add_argument("--version", action="version", version=f"fleshfetch {VERSION}")
     parser.add_argument(
-        "--gtk", action="store_true", help="use the legacy GTK frontend"
-    )
-    parser.add_argument(
         "-I",
         "--info",
         action="store_true",
@@ -34,9 +31,6 @@ def main(argv=None):
         from info_tui import run_info_tui
 
         return run_info_tui()
-    if args.gtk:
-        from ui import main as run_game
-        return run_game()
 
     from startup_splash import show_startup_splash
 

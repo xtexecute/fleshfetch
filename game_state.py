@@ -1,6 +1,5 @@
 import random
 
-import runtime_scheduler as GLib
 from mod_api import vanilla_enabled
 
 
@@ -59,7 +58,6 @@ class GameStateMixin:
             self.rebuild_rate_cache()
 
     def _get_effects(self, uid: str) -> list:
-        """Return currency effects, with legacy fields accepted only by GTK."""
         u = self.upgrades[uid]
         if "currency_effects" in u:
             from vanilla_shop import is_shop_equipment, production_multiplier
@@ -69,14 +67,7 @@ class GameStateMixin:
                              cps=effect.get("cps", 0.0) * multiplier)
                         for effect in u["currency_effects"]]
             return u["currency_effects"]
-        if not getattr(self, "_legacy_mod_api", False):
-            return []
-        effects = []
-        fpc = u.get("fpc", 0.0)
-        fps = u.get("fps", 0.0)
-        if fpc or fps:
-            effects.append({"currency": "flesh", "cpc": fpc, "cps": fps, "on_buy": 0.0})
-        return effects
+        return []
 
     def compute_cps(self, currency: str) -> float:
         """Total per-second gain for a currency from all owned upgrades."""
@@ -108,20 +99,6 @@ class GameStateMixin:
 
     def effective_fpc(self) -> float:
         return self.compute_click_gain(self.primary_currency)
-
-    def on_filter_clicked(self, button, category_key):
-        self.current_filter = category_key
-        self._apply_upgrade_visibility()
-
-    def start_runtime_services(self):
-        if self._runtime_services_started:
-            return
-        self._runtime_services_started = True
-        GLib.timeout_add(1000, self.on_timer_tick)
-
-        if self.settings.get("enable_rpc"):
-            self.init_rpc()
-            self._ensure_rpc_update_timer()
 
     def _make_click_modifier_key(self, modifier_id=None):
         owner = self._current_mod_namespace()

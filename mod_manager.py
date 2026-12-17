@@ -6,7 +6,7 @@ import json
 import os
 import traceback
 
-import runtime_scheduler as GLib
+import runtime_scheduler as scheduler
 
 from defaults import BASE_CURRENCIES, BASE_UPGRADES, DEFAULT_ACHIEVEMENTS
 from mod_api import (
@@ -99,28 +99,8 @@ class ModManagerMixin:
             "description": str(manifest.get("description") or ""),
             "dependencies": dependencies,
             "game_title": game_title.strip(),
-            "deprecation_warnings": [],
             "path": mod_dir,
         }
-
-    def _add_mod_deprecation_warning(self, message: str, mod_info: dict = None):
-        if mod_info is None:
-            owner = self._current_mod_namespace()
-            current = getattr(self, "_current_mod_info", None)
-            mod_info = current if current is not None and current.get("id") == owner else next(
-                (info for info in getattr(self, "installed_mods", ()) if info.get("id") == owner), None)
-        if mod_info is None:
-            return
-        message = str(message or "").strip()
-        if not message:
-            return
-        warnings = mod_info.setdefault("deprecation_warnings", [])
-        if message in warnings:
-            return
-        warnings.append(message)
-        self.console_print(
-            f"[mods][deprecated] {mod_info.get('name') or mod_info.get('id')}: {message}"
-        )
 
     def _read_mod_enabled(self, mod_dir: str):
         enabled_path = os.path.join(mod_dir, "enabled.txt")
@@ -407,30 +387,6 @@ class ModManagerMixin:
                 missing.append(dep_id if not min_version else f"{dep_id} >= {min_version}")
         return missing
 
-    def _remove_widget_from_parent(self, widget):
-        try:
-            parent = widget.get_parent()
-        except Exception:
-            parent = None
-        if parent is None:
-            return
-        try:
-            parent.remove(widget)
-        except Exception:
-            pass
-
-    def _remove_tab_page(self, tab_id: str):
-        page = self._tab_pages.pop(tab_id, None)
-        self._mod_tab_owners.pop(tab_id, None)
-        if page is None or not hasattr(self, "notebook"):
-            return
-        try:
-            page_num = self.notebook.page_num(page)
-            if page_num >= 0:
-                self.notebook.remove_page(page_num)
-        except Exception:
-            pass
-
     def _remove_mod_runtime_objects(self, owner=None):
         def selected(key):
             return key != "__global__" if owner is None else key == owner
@@ -446,7 +402,7 @@ class ModManagerMixin:
             if not selected(timer_info.get("owner")):
                 continue
             try:
-                GLib.source_remove(timer_info["source_id"])
+                scheduler.source_remove(timer_info["source_id"])
             except Exception:
                 pass
             self._mod_timers.pop(timer_id, None)
@@ -472,49 +428,6 @@ class ModManagerMixin:
         if owner is None:
             self._register_default_console_commands()
 
-        for item in list(self._mod_button_widgets):
-            if owner is not None and (not isinstance(item, dict) or not selected(item.get("owner"))):
-                continue
-            widget = item.get("widget") if isinstance(item, dict) else item
-            self._remove_widget_from_parent(widget)
-            if item in self._mod_button_widgets:
-                self._mod_button_widgets.remove(item)
-
-        for handle in list(self._mod_image_widgets):
-            if selected(getattr(handle, "owner", "__global__")):
-                handle.remove()
-
-        for sprite_id, sprite in list(self._mod_sprites.items()):
-            if selected(getattr(sprite, "owner", "__global__")):
-                sprite.remove()
-
-        for surface in list(getattr(self, "_qt_surfaces", {}).values()):
-            if selected(getattr(surface, "owner", "__global__")):
-                surface.remove()
-
-        for layer_id, layer in list(self._mod_draw_layers.items()):
-            if selected(getattr(layer, "owner", "__global__")):
-                layer.remove()
-
-        for tab_id in list(self._tab_pages.keys()):
-            if tab_id not in self._builtin_tab_ids and (owner is None or selected(self._mod_tab_owners.get(tab_id))):
-                self._remove_tab_page(tab_id)
-
-        if owner is None:
-            self._pending_tabs.clear()
-            self._pending_buttons.clear()
-            self._pending_images.clear()
-        else:
-            self._pending_tabs[:] = [tab for tab in self._pending_tabs if not selected(tab[3])]
-            for buttons in self._pending_buttons.values():
-                buttons[:] = [button for button in buttons if not selected(button[2])]
-            for images in self._pending_images.values():
-                images[:] = [image for image in images if not selected(getattr(image, "owner", "__global__"))]
-            for tab in getattr(self, "_qt_tab_themes", {}).values():
-                tab.pop(owner, None)
-        self._pending_sprites[:] = [sprite for sprite in self._pending_sprites if not selected(getattr(sprite, "owner", "__global__"))]
-        self._pending_draw_layers[:] = [layer for layer in self._pending_draw_layers if not selected(getattr(layer, "owner", "__global__"))]
-
     def _reset_mod_registries(self):
         self._disabled_vanilla = set()
         if hasattr(self, "_reset_progression_registry"):
@@ -528,7 +441,6 @@ class ModManagerMixin:
         self.click_sound_path = find_app_asset("click.wav")
         self._mod_currency_owners = {}
         self._mod_upgrade_owners = {}
-        self._mod_tab_owners = {}
         self._mod_paths = {}
         self.current_game_title = DEFAULT_GAME_TITLE
         for key, value in DEFAULT_ACHIEVEMENTS.items():
@@ -541,19 +453,12 @@ class ModManagerMixin:
             merged.pop("mod_id", None)
             merged.pop("mod_name", None)
             self.achievements[key] = merged
-        if hasattr(self, "upgrades_listbox"):
-            self.clear_box_children(self.upgrades_listbox)
-            self._upgrade_rows = {}
         self.invalidate_rate_cache()
 
     def _refresh_after_mod_reload(self):
         self._apply_selected_game_title()
-        if hasattr(self, "picture"):
-            self.load_flesh_image()
         self.refresh_upgrades_ui()
         self.refresh_achievements_ui()
-        if hasattr(self, "mods_list_box"):
-            self.refresh_mod_settings_list()
         self.update_labels()
 
     def reload_mods(self):

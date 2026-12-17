@@ -1,18 +1,12 @@
 """Console commands without UI imports or global stream capture."""
 
-import inspect
 import shlex
 
 from save_manager import list_save_slots, normalize_save_id, normalize_save_name
 
 
 class ConsoleCommandsMixin:
-    """Use the mod API command registry; frontends may override console_print.
-
-    Callbacks accept (args, raw), or legacy (args) when signature binding
-    proves that two arguments are unsupported. Uninspectable callbacks use
-    the documented (args, raw) contract. Callbacks are invoked at most once.
-    """
+    """Console command callbacks receive the parsed arguments and raw command."""
     def console_print(self, text=""):
         print(str(text))
 
@@ -124,18 +118,7 @@ class ConsoleCommandsMixin:
         callback = command_info.get("callback")
         owner = command_info.get("owner")
         try:
-            callback_args = (args, raw)
-            try:
-                signature = inspect.signature(callback)
-            except (TypeError, ValueError):
-                signature = None
-            if signature is not None:
-                try:
-                    signature.bind(*callback_args)
-                except TypeError:
-                    signature.bind(args)
-                    callback_args = (args,)
-            result = self._run_with_mod_owner(owner, callback, *callback_args)
+            result = self._run_with_mod_owner(owner, callback, args, raw)
         except Exception as exc:
             self.console_print(f"Command failed: {exc}")
             return

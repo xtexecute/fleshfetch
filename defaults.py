@@ -52,8 +52,6 @@ BASE_CURRENCIES = {
 #       cpc        — added to click gain per upgrade owned
 #       cps        — added to per-second gain per upgrade owned
 #       on_buy     — granted once when the upgrade is purchased
-#
-# Legacy fps/fpc keys are still accepted transparently.
 
 BASE_UPGRADES = {
     "bigger_clicks": {

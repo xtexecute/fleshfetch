@@ -5,3 +5,5 @@ __pycache__/
 .qt-test-data/
 output/
 .build/
+/example_mods/
+/mods/

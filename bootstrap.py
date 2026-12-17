@@ -3,9 +3,7 @@ import os
 import sys
 import traceback
 
-# PyInstaller's Windows no-console/windowed mode sets stdin, stdout, and
-# stderr to None. Several GUI/runtime libraries still expect file-like stream
-# objects during startup, so install harmless devnull handles before imports.
+# Windowed Windows processes can start without standard streams.
 _STDIO_DEVNULLS = []
 
 
@@ -78,7 +76,3 @@ def _handle_uncaught_exception(exc_type, exc, tb):
 
 
 sys.excepthook = _handle_uncaught_exception
-
-os.environ["GDK_SCALE"] = "1"
-os.environ["GDK_DPI_SCALE"] = "1"
-os.environ["GTK_THEME"] = "Adwaita"

@@ -51,10 +51,10 @@ collects already-earned pending drops once; later grants of built-in crates rais
 `RuntimeError`. The Crates and Rebirth tabs remain when registered mod content
 uses them. All component switches are runtime configuration, not save edits.
 
-On Qt, use keyword arguments. Replace `disable_vanilla("souls")` with
+Use keyword arguments. Replace `disable_vanilla("souls")` with
 `disable_vanilla(primary_currency="souls")`. Replace
 `disable_vanilla_upgrades()` and `disable_vanilla_achievements()` with the
-corresponding boolean options. The old forms still work with `--gtk`.
+corresponding boolean options.
 
 ## Registries and assets
 
@@ -82,8 +82,7 @@ When several mods set the same currency, the most recent call wins.
 replacing its balance. `register_upgrade()` and `register_achievement()` update
 the live Qt interface, including when called after startup.
 New upgrades use `category` and a `currency_effects` list with `currency`, `cpc`,
-`cps`, and optional `on_buy` fields. The Qt frontend rejects the old `type`,
-`fpc`, and `fps` fields; the GTK4 frontend still accepts them.
+`cps`, and optional `on_buy` fields. The old `type`, `fpc`, and `fps` fields are rejected.
 
 ```python
 game.set_flesh_image("assets/body.png")
@@ -248,8 +247,8 @@ itself here.
 
 Use `on_flesh_clicked()`, `on_upgrade_bought()`, `on_save()`, or `on_load()`,
 or subscribe with the canonical event names `flesh_clicked`, `upgrade_bought`,
-`save`, and `load`. Qt no longer accepts older names such as `click` or
-`bought`. The GTK4 widget adapter and the `--gtk` frontend are kept.
+`save`, and `load`. Older names such as `click` or `bought` are rejected.
+Console command callbacks take two arguments: the parsed argument list and the raw command string.
 
 ## Tabs and buttons
 
@@ -259,7 +258,7 @@ garden.add_label("Seeds")
 garden.add_button("Plant", lambda button: game.add_currency("flesh", 1))
 ```
 
-Qt returns `TabHandle` and `ButtonHandle` objects, not GTK widgets. Handles
+These methods return `TabHandle` and `ButtonHandle` objects. Handles
 support `hide()`, `show()`, and `remove()`; buttons also support `set_label()`,
 `set_sensitive()`, and `set_tooltip_text()`. Removed mod-owned controls are
 cleaned up on reload.

@@ -391,7 +391,7 @@ def game_info_lines(data: BrowserData) -> list[str]:
         f"Discovered saves: {len(data.saves)}",
         f"Discovered mods: {len(data.mods)}",
         "",
-        "This browser is read-only and does not initialize GTK or execute mod code.",
+        "This browser is read-only and does not execute mod code.",
     ]
 
 
