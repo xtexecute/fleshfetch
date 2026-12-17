@@ -3,9 +3,9 @@ import json
 import os
 import time
 
-import runtime_scheduler as GLib
+import runtime_scheduler as scheduler
 
-from defaults import DEFAULT_ACHIEVEMENTS, DEFAULT_SETTINGS, DEFAULT_STATE
+from defaults import DEFAULT_ACHIEVEMENTS, DEFAULT_STATE
 from paths import (
     ACHIEVEMENTS_FILE,
     COUNTER_FILE,
@@ -59,15 +59,6 @@ def load_legacy_counter():
             except Exception:
                 continue
     return 0
-
-
-def save_legacy_counter(value):
-    try:
-        os.makedirs(os.path.dirname(COUNTER_FILE), exist_ok=True)
-        with open(COUNTER_FILE, "w") as f:
-            f.write(str(int(value)))
-    except Exception:
-        pass
 
 
 # ---------- SAVE SLOTS ----------
@@ -337,7 +328,11 @@ def ensure_save_storage(settings: dict):
     slots = list_save_slots()
     singleplayer_slots = list_save_slots(DEFAULT_SAVE_KIND)
     if not singleplayer_slots:
-        legacy_state = load_json(STATE_FILE, DEFAULT_STATE, legacy_path=LEGACY_STATE_FILE)
+        legacy_state = load_json(STATE_FILE, {}, legacy_path=LEGACY_STATE_FILE)
+        if not isinstance(legacy_state, dict):
+            legacy_state = {}
+        if "currencies" not in legacy_state and "flesh" not in legacy_state:
+            legacy_state["flesh"] = max(0, load_legacy_counter())
         legacy_achievements = load_json(
             ACHIEVEMENTS_FILE,
             DEFAULT_ACHIEVEMENTS,
@@ -431,7 +426,7 @@ class SaveManagerMixin:
         self._save_dirty = True
         self._save_dirty_auto_backup = bool(self._save_dirty_auto_backup or auto_backup)
         if self._dirty_save_timer_id is None:
-            self._dirty_save_timer_id = GLib.timeout_add(
+            self._dirty_save_timer_id = scheduler.timeout_add(
                 SAVE_DIRTY_FLUSH_INTERVAL_MS,
                 self._flush_dirty_save_from_timer,
             )
@@ -451,10 +446,12 @@ class SaveManagerMixin:
         return True
 
     def on_close_request(self, *args):
+        self._run_mod_unload_hooks("exit")
         self.flush_dirty_save(auto_backup=True)
         return False
 
     def _apply_save_slot_without_presaving_current(self, slot: dict, reason="load", emit_load_event=True):
+        self._skin_frame = None
         self.active_save_id = normalize_save_id(slot["id"])
         self.active_save_name = normalize_save_name(slot.get("name") or self.active_save_id)
         self.active_save_kind = normalize_save_kind(slot.get("save_kind"))
@@ -477,8 +474,6 @@ class SaveManagerMixin:
         self.refresh_upgrades_ui()
         self.refresh_achievements_ui()
         self.refresh_stats_tab(force=True)
-        if hasattr(self, "saves_list_box"):
-            self.refresh_saves_list()
         if emit_load_event:
             self._emit_event("load", {
                 "save_id": self.active_save_id,
@@ -549,10 +544,6 @@ class SaveManagerMixin:
         self.active_save_updated_at = slot["updated_at"]
         self.active_save_last_auto_backup_at = slot.get("last_auto_backup_at", 0)
         self.active_save_required_mods = list(slot.get("required_mods", []))
-        if self.active_save_kind == DEFAULT_SAVE_KIND:
-            save_json(STATE_FILE, self.state)
-            save_json(ACHIEVEMENTS_FILE, self.achievements)
-            save_legacy_counter(self.state.get("currencies", {}).get("flesh", 0.0))
         if hasattr(self, "_save_dirty"):
             self._save_dirty = False
             self._save_dirty_auto_backup = False
@@ -579,16 +570,23 @@ class SaveManagerMixin:
             for k, v in self.achievements.items()
         }
 
+        # Import the old flat balance before defaults can mask it.
+        if not isinstance(self.state.get("currencies"), dict):
+            try:
+                balance = float(self.state.pop("flesh", 0.0))
+            except (TypeError, ValueError, OverflowError):
+                balance = 0.0
+            self.state["currencies"] = {"flesh": balance}
         for k, v in DEFAULT_STATE.items():
             if k not in self.state:
                 self.state[k] = clone_json_data(v)
-        if "upgrades_owned" not in self.state or not isinstance(self.state["upgrades_owned"], dict):
+        if not isinstance(self.state["upgrades_owned"], dict):
             self.state["upgrades_owned"] = {}
-        if "flesh" in self.state and not isinstance(self.state.get("currencies"), dict):
-            self.state["currencies"] = {"flesh": float(self.state.pop("flesh", 0.0))}
-        if "currencies" not in self.state or not isinstance(self.state["currencies"], dict):
-            self.state["currencies"] = {"flesh": 0.0}
-        self.state["currencies"].setdefault("flesh", 0.0)
+        for key, amount in DEFAULT_STATE["currencies"].items():
+            self.state["currencies"].setdefault(key, amount)
+
+        from progression import normalize_progression
+        normalize_progression(self.state)
 
         for k, v in DEFAULT_ACHIEVEMENTS.items():
             if k not in self.achievements:
@@ -602,6 +600,8 @@ class SaveManagerMixin:
             state["currencies"].setdefault(registry_name, 0.0)
         state["upgrades_owned"] = {}
         state["total_clicks"] = 0
+        from progression import new_progression
+        state["progression"] = new_progression()
         return state
 
     def _fresh_save_achievements(self):
@@ -633,6 +633,7 @@ class SaveManagerMixin:
         self.save_current_progress(auto_backup=True)
         backup_save_slot(slot["id"], reason="preload")
         self.active_save_id = normalize_save_id(slot["id"])
+        self._skin_frame = None
         self.active_save_name = normalize_save_name(slot.get("name") or self.active_save_id)
         self.active_save_kind = normalize_save_kind(slot.get("save_kind"))
         self.active_save_created_at = slot.get("created_at") or current_save_timestamp()
@@ -654,8 +655,6 @@ class SaveManagerMixin:
         self.refresh_upgrades_ui()
         self.refresh_achievements_ui()
         self.refresh_stats_tab(force=True)
-        if hasattr(self, "saves_list_box"):
-            self.refresh_saves_list()
         self._emit_event("load", {
             "save_id": self.active_save_id,
             "save_name": self.active_save_name,
@@ -903,18 +902,44 @@ class SaveManagerMixin:
         return data
 
     def get_mod_setting(self, key: str, default=None, namespace=None):
-        return self.get_mod_settings(namespace).get(key, default)
+        owner = self._current_mod_namespace(namespace)
+        if default is None:
+            definition = getattr(self, "_mod_setting_definitions", {}).get(f"{owner}:{key}", {})
+            default = definition.get("default")
+        return self.get_mod_settings(owner).get(key, default)
 
     def set_mod_setting(self, key: str, value, namespace=None):
-        data = self.get_mod_settings(namespace)
+        owner = self._current_mod_namespace(namespace)
+        definition = getattr(self, "_mod_setting_definitions", {}).get(f"{owner}:{key}")
+        if definition:
+            value = self._validate_registered_setting(definition, value)
+        data = self.get_mod_settings(owner)
+        if definition and data.get(str(key), definition["default"]) == value:
+            return value
         data[str(key)] = clone_json_data(value)
         save_json(SETTINGS_FILE, self.settings)
+        if definition:
+            self._notify_mod_setting_changed(definition, value)
         return value
 
+    def _notify_mod_setting_changed(self, definition, value):
+        owner, key = definition["owner"], definition["key"]
+        if definition["on_change"]:
+            try:
+                self._run_with_mod_owner(owner, definition["on_change"], value)
+            except Exception as exc:
+                print(f"[settings] {owner}:{key}: {exc}")
+        self._emit_event("mod_setting_changed", {"mod_id": owner, "key": key, "value": value})
+        self.update_labels()
+
     def delete_mod_setting(self, key: str, namespace=None):
-        data = self.get_mod_settings(namespace)
+        owner = self._current_mod_namespace(namespace)
+        data = self.get_mod_settings(owner)
         if str(key) in data:
             data.pop(str(key), None)
             save_json(SETTINGS_FILE, self.settings)
+            definition = getattr(self, "_mod_setting_definitions", {}).get(f"{owner}:{key}")
+            if definition:
+                self._notify_mod_setting_changed(definition, definition["default"])
             return True
         return False

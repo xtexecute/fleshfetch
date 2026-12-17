@@ -3,9 +3,7 @@ import os
 import sys
 import traceback
 
-# PyInstaller's Windows no-console/windowed mode sets stdin, stdout, and
-# stderr to None. Several GUI/runtime libraries still expect file-like stream
-# objects during startup, so install harmless devnull handles before imports.
+# Windowed Windows processes can start without standard streams.
 _STDIO_DEVNULLS = []
 
 
@@ -58,11 +56,11 @@ def _show_startup_error():
     try:
         import ctypes
         message = (
-            "Fleshfetch crashed during startup.\n\n"
+            "fleshfetch crashed during startup.\n\n"
             "A traceback was written to:\n"
             f"{STARTUP_LOG_FILE}"
         )
-        ctypes.windll.user32.MessageBoxW(None, message, "Fleshfetch crashed", 0x10)
+        ctypes.windll.user32.MessageBoxW(None, message, "fleshfetch crashed", 0x10)
     except Exception:
         pass
 
@@ -78,7 +76,3 @@ def _handle_uncaught_exception(exc_type, exc, tb):
 
 
 sys.excepthook = _handle_uncaught_exception
-
-os.environ["GDK_SCALE"] = "1"
-os.environ["GDK_DPI_SCALE"] = "1"
-os.environ["GTK_THEME"] = "Adwaita"

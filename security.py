@@ -515,7 +515,7 @@ def scan_mod_security(mod_dir: str) -> dict:
             tree = ast.parse(source, filename=rel_path)
         except SyntaxError as exc:
             line = exc.lineno or "?"
-            _mod_security_add_warning(warnings, 1, f"{rel_path}:{line}: syntax error during security scan")
+            _mod_security_add_warning(warnings, 1, f"{rel_path}:{line}: SyntaxError: {exc.msg}")
             continue
         ast_warnings, ast_features = _mod_security_check_ast(tree, rel_path)
         warnings.extend(ast_warnings)

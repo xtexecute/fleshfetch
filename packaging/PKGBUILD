@@ -1,15 +1,15 @@
-# Local release-candidate package. Place the source ZIP beside this PKGBUILD.
-pkgname=fleshfetch-qt-test
-pkgver=1.4.0
+# Place the verified release source ZIP beside this PKGBUILD.
+pkgname=fleshfetch
+pkgver=1.5.0
 pkgrel=1
-pkgdesc='Fleshfetch Qt release candidate'
+pkgdesc='Qt clicker game and Python modding framework'
 arch=('x86_64')
 url='https://github.com/xtexecute/fleshfetch'
 license=('MIT')
 depends=('python' 'pyside6' 'qt6-declarative' 'qt6-multimedia' 'qt6-multimedia-ffmpeg' 'python-requests')
-source=('ff_v1.4.0_source.zip')
+source=('ff_v1.5.0_source.zip')
 sha256sums=('SKIP')
-conflicts=('fleshfetch')
+conflicts=('fleshfetch-qt-test')
 
 package() {
     cd "$srcdir/fleshfetch"

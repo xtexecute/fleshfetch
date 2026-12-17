@@ -2,7 +2,6 @@
 import sys
 import os
 
-# Path where the Python script is installed
-script = "/usr/share/fleshfetch/fleshfetch.py"
+script = "/usr/share/fleshfetch/main.py"
 
 os.execv(sys.executable, [sys.executable, script, *sys.argv[1:]])
